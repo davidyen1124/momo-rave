@@ -8,8 +8,8 @@ const MAPS = import.meta.glob('../tracks/*.json', { eager: true, import: 'defaul
 
 export const FAMILY = {
   A: 'city-pop house',
-  B: 'anisong trance',
-  C: 'para para · future bass',
+  B: 'future bass',
+  C: 'para para',
   D: 'J-core',
 }
 

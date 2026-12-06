@@ -86,18 +86,19 @@ rigid PS1 pieces (upper, fore, paw) that `src/dj/puppet.js` stands up with two-b
 
 ## The music (Suno)
 
-Made with Suno in David's account; licence and plan in `docs/MUSIC.md`. A real set in four tempo families so the DJ
-can blend within one and jump between them with an echo-out or a rewind:
+Made with Suno in David's account, on the Free plan (personal, non-commercial use; `docs/MUSIC.md`). The plan was
+four tempo families (city-pop house 124, trance 140, para para / future bass 156, J-core 175). Free allowed two
+downloads, so the set is the two best songs, both at 156 BPM so that every mix is a blend:
 
-| Family | Style | BPM |
-|---|---|---|
-| A | anime city-pop / Shibuya-kei filter house | 124 |
-| B | anisong trance anthem | 140 |
-| C | para para eurobeat · kawaii future bass | 150–156 |
-| D | J-core happy hardcore | 175 |
+| Record | Family | Style | BPM |
+|---|---|---|---|
+| Para Para Paws | C | para para eurobeat (the crowd does the routine) | 156.0 |
+| Kira Kira Kitten | B | kawaii future bass | 156.5 |
 
-Japanese and English lyrics with meows (nya nya, meow meow), sung by the tracks; each prompt makes two songs, and
-both are kept as two records of that family. Every track is beat-mapped (Beat This! + Demucs, `Tools/songmap.py`):
+Japanese and English lyrics with meows (nya nya), sung by the tracks. Momo plays them back and forth. A record coming
+back for a second time is let go sixteen bars before its first drop, so the chorus lands on the change and the set
+never repeats a mix exactly. More songs can join the box at any time: one MP3 and one `npm run songs`. Every track is
+beat-mapped (Beat This! + Demucs, `Tools/songmap.py`):
 beats, downbeats, 8-bar phrases, sections (intro, verse, build, drop, breakdown, outro) and an energy curve. The
 deck plays the recording at the speed its pitch fader says (±8 %, like vinyl: pitch moves with it), and the brain
 plans mixes in bars against those maps, as the original did against its generated records.

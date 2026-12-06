@@ -1,6 +1,6 @@
 # MOMO RAVE 屋上ねこ集会
 
-![A manga page drawn live: five slanted panels of a low-polygon Tokyo rooftop at night. Momo, a white cat with a black cap and headphones, DJs on two turntables under a banner reading 猫の集会, while a crowd of cats waves glow sticks.](docs/readme/screenshot.jpg)
+![A manga page drawn live: four slanted panels of a low-polygon Tokyo rooftop at night. Momo, a white cat with a black cap and headphones, throws a paw up at two turntables under a banner reading 猫の集会, while green lasers cross the sky and a crowd of cats waves glow sticks.](docs/readme/screenshot.jpg)
 
 **<https://momo-rave.vercel.app>** (sound on)
 

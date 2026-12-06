@@ -651,6 +651,7 @@ html[data-shape='short'] .folio {
   font: 700 26px/1 var(--letter);
 }
 .records ol {
+  flex: 1 1 auto;
   margin: 0;
   padding: 6px;
   list-style: none;
@@ -703,6 +704,13 @@ html[data-shape='short'] .folio {
 .records li em.now {
   color: #fff;
   background: var(--pink);
+}
+.records .made {
+  margin: 0;
+  padding: 6px 14px 9px;
+  border-top: 2px solid var(--ink);
+  font: 700 11px/1.2 var(--letter);
+  opacity: 0.6;
 }
 html[data-shape='portrait'] .records {
   left: max(10px, env(safe-area-inset-left) + 6px);

@@ -74,7 +74,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     }
     const near = pool.filter((r) => blends(r, cur))
     // mostly a record that can be blended, a little faster if anything; now and then a jump, and the jump is
-    // mostly up a gear: city pop, anisong, para para, J-core, then back down to the start of the night
+    // mostly up a gear: city pop, future bass, para para, J-core, then back down to the start of the night
     if (near.length && rand() > 0.2) {
       const w = near.map((r) => Math.exp(-Math.abs(r.bpm - cur.bpm - 2) / 3))
       let x = rand() * w.reduce((a, b) => a + b, 0)
@@ -239,11 +239,20 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     const nh = handFor(nd)
     const ph = handFor(pd)
     const S = blend ? T - 16 * BAR : T // where the new record is let go, in the old record's sixteenths
-    const n = on(decks[nd], S) // the same plan, on the new record's clock, for everything after it has started
+    // a record he has played tonight already comes back differently: let go sixteen bars before its first drop,
+    // so that the drop lands on the change instead of the intro
+    const again = blend && state.history.includes(rec.id) && rec.sections.find((s) => s.name === 'drop' && s.start >= 16)
+    const k0 = again ? again.start - 16 : 0 // the bar of the new record that is let go at S
+    const n = on(decks[nd], S - k0 * BAR) // the same plan, on the new record's clock, for everything after it has started
     p.at(S - 180, () => {
       state.mixing = { from: pd, to: nd, style, rec, S, T }
-      say(`next: "${rec.title}" (${FAMILY[rec.family]}, ${Math.round(rec.bpm)} bpm) — ${style === 'cut' ? 'too far to blend: echo out and drop it' : style === 'long' ? 'a long blend' : style === 'quick' ? 'out by the one' : 'an echo out'}`)
+      say(`next: "${rec.title}" (${FAMILY[rec.family]}, ${Math.round(rec.bpm)} bpm) — ${style === 'cut' ? 'too far to blend: echo out and drop it' : again ? 'again, its drop on the change' : style === 'long' ? 'a long blend' : style === 'quick' ? 'out by the one' : 'an echo out'}`)
     })
+    if (again)
+      n.at(T, (t) => {
+        state.dropAt = t
+        state.drops++
+      })
     fetch(p, nd, rec, S - 176)
     if (rec.trim) p.lane(`${nd}.trim`, S - 132, S - 127, 0.5 + rec.trim / 24, { tag: rec.trim > 0 ? `turns ${nd}'s trim up: a quiet pressing` : `backs ${nd}'s trim off: a loud pressing` })
 
@@ -259,7 +268,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
       p.pose(nh, S - 44, S + 1, at.edge(nd), { pri: 3, tag: `holds ${nd} on its first beat` })
       p.ahead(S, (time) => {
         desk.set(`${nd}.pitch`, matchPitch(pd, nd)()) // by the time he lets go it is matched, whatever happened on the way
-        decks[nd].startAt(time, 0)
+        decks[nd].startAt(time, k0)
         timers.push({ clock: wall, s: wall.posAt(time), fn: () => desk.set(`${nd}.play`, 1) })
         say(`lets go of "${rec.title}" on the phrase`, 'start')
       })
