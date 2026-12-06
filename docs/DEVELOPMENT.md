@@ -15,9 +15,9 @@ npm run preview      # http://localhost:5291, the build
 npm run deploy       # build, then vercel deploy --prod (project momo-rave)
 npm run songs -- local/songs/<id>.mp3 --title "Title" --family A|B|C|D [--parapara]   # beat map → src/tracks/<id>.json
 npm run model        # textures + Blender → public/models/rave.glb (assets-src/blender/README.md)
-npm run art          # cover, logo, sleeves and the paw pointer → public/art
-npm run meta         # icons, favicon and the social card from the cover painting
-npm run gen          # paintings with Codex image_gen (assets-src/art/manifest.mjs) → assets-src/art/raw
+npm run art          # cover (from its renders), record labels and the paw pointer → public/art
+npm run meta         # icons, favicon and the social card from their renders
+npm run gen          # texture paintings with Codex image_gen (assets-src/art/manifest.mjs) → assets-src/art/raw
 ```
 
 ## How it fits together
@@ -43,6 +43,27 @@ The songs are not in git. They live in `local/songs/<id>.mp3` (named after their
 at `/songs/<id>.mp3` and the build copies them into `dist/songs/` with their ID3 tags stripped (the tags carry the
 generator's account name, which never goes on the page). A new song: put the MP3 in `local/songs/`, run
 `npm run songs` on it, read the bar table it prints, and fix a section in the JSON by hand if it is wrong.
+
+## The cover, the card and the icons
+
+They are photographs of the game, not paintings. The roof, Momo and the crowd are drawn by the game's own renderer
+and page, and the name is lettered like the page's sound effects. `scripts/cover/` is a tool page for the dev server
+that poses the room (a drop, his paw up, both records spinning) and draws one frame. It is not part of the build.
+With `npm run dev` running, set a window (headless is fine) to the picture's size, open
+`http://localhost:5290/scripts/cover/?shot=<shot>`, wait for the title to read `ready`, and screenshot the window
+into `assets-src/art/raw/`:
+
+| shot | window | file |
+|---|---|---|
+| `p` | 1024×1536 | `keyart-p.png`, the cover held upright |
+| `l` | 1536×1024 | `keyart-l.png`, the cover everywhere else |
+| `og` | 1200×630 | `og.png`, the social card, lettered |
+| `icon` | 512×512 | `icon.png`, his face alone on the cover's pink |
+
+Then `npm run art && npm run meta`. `pos`, `look` and `fov` in the address move a camera; `focus` and `sticks` change
+the focus lines and the glow sticks' colours. The record labels in the box are cut down from the sleeve paintings to
+the 32-pixel, 15-bit label that sits on the deck. The cover's name is HTML (`index.html`, `.logo` in
+`src/styles.css`), and `scripts/cover/index.html` repeats it for the card.
 
 ## Rules kept from tomb-raver
 

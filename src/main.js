@@ -20,6 +20,10 @@ const canvas = $('#canvas')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const coarse = matchMedia('(pointer: coarse)')
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
+// the name on the cover is lettered in the page's own typeface: it comes in once that has loaded (or soon anyway)
+Promise.race([document.fonts.load('400 1em Bangers', 'MOMO RAVE'), new Promise((r) => setTimeout(r, 1500))])
+  .catch(() => {})
+  .then(() => html.classList.add('lettered'))
 
 // ── loading, behind the cover ──────────────────────────────────────────────────────────────────
 // The cover is in the page itself. A bar runs along the top of its band while the roof and the first record
@@ -295,11 +299,12 @@ function letter() {
     const p = page.full ? page.panels[0] : pick(page.panels)
     p.fx.focus = 1
     p.fx.at = momoAt(p)
-    if (newBar && bar % 2 === 0) ink.sfx(p, pick(['don', 'dodon', 'don']), { size: page.full ? 1.5 : 1.25 })
+    // the first beat of a splash gets the one big ドドン (BA-BOOM) and nothing else; after that, a plain ドン every
+    // other bar, so the ドドン is said once a drop
     if (cut.splash >= 0 && bar === cut.splash - 2) {
       page.panels[0].fx.flash = 0.8
       ink.sfx(page.panels[0], 'dodon', { size: 2, x: 0.3, y: 0.3, life: 1.8 })
-    }
+    } else if (newBar && bar % 2 === 0) ink.sfx(p, 'don', { size: page.full ? 1.5 : 1.25 })
   } else if (sec === 'build' && one && newBar) {
     const p = pick(page.panels)
     ink.sfx(p, 'gogogo', { size: 0.8 + (bar % 8) * 0.12, dark: true, rotate: -4 })
@@ -447,7 +452,7 @@ function hud() {
   const now = rec ? `${rec.id}|${env.deck}|${Math.round(k.bpm)}` : ''
   if (now === shownTrack) return
   shownTrack = now
-  if (rec) track.innerHTML = `<img src="${asset(`art/sleeve-${rec.id}.jpg`)}" alt="" /><span>${rec.title}</span><i>${FAMILY[rec.family]} · ${Math.round(k.bpm)} BPM · DECK ${env.deck}</i>`
+  if (rec) track.innerHTML = `<img src="${asset(`art/sleeve-${rec.id}.png`)}" alt="" /><span>${rec.title}</span><i>${FAMILY[rec.family]} · ${Math.round(k.bpm)} BPM · DECK ${env.deck}</i>`
   else track.textContent = 'Momo is choosing a record…'
   renderRecords()
 }
@@ -616,7 +621,7 @@ const sheet = $('[data-records-sheet]')
 const list = $('[data-records-list]')
 const recordsButton = $('[data-records]')
 list.innerHTML = CRATE.map(
-  (r) => `<li><button data-id="${r.id}"><img src="${asset(`art/sleeve-${r.id}.jpg`)}" alt="" loading="lazy" /><span><b>${r.title}</b><small>${FAMILY[r.family]} · ${Math.round(r.bpm)} BPM</small></span><em></em></button></li>`,
+  (r) => `<li><button data-id="${r.id}"><img src="${asset(`art/sleeve-${r.id}.png`)}" alt="" loading="lazy" /><span><b>${r.title}</b><small>${FAMILY[r.family]} · ${Math.round(r.bpm)} BPM</small></span><em></em></button></li>`,
 ).join('')
 function renderRecords() {
   if (sheet.hidden) return

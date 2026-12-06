@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>cover</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #141a33;
+      }
+      #canvas {
+        position: fixed;
+        inset: 0;
+        display: block;
+      }
+      /* the card's lettering: the cover's name across the top, held still for the photograph */
+      .card-head {
+        position: fixed;
+        top: 22px;
+        left: 0;
+        right: 0;
+        display: grid;
+        justify-items: center;
+      }
+      .card-head .logo {
+        --w: 600px;
+        animation: none !important;
+      }
+      .card-head .subtitle {
+        font-size: 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+    <!-- the same lettering as the cover in index.html -->
+    <template>
+      <h1 class="logo" aria-label="Momo Rave"><span aria-hidden="true"><i style="--dy:-3%;--s:0.900">M</i><i style="--dy:-1%;--s:1.100">O</i><i style="--dy:1%;--s:1.075">M</i><i style="--dy:3%;--s:1.050">O</i></span><span aria-hidden="true"><i style="--dy:-2%;--s:1.025">R</i><i style="--dy:0%;--s:1.000">A</i><i style="--dy:2%;--s:0.975">V</i><i style="--dy:-3%;--s:0.950">E</i></span></h1>
+      <p class="subtitle" lang="ja">屋上ねこ集会</p>
+    </template>
+    <script type="module" src="./cover.js"></script>
+  </body>
+</html>

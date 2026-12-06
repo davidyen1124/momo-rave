@@ -1,6 +1,7 @@
-// Favicon, app icons and the social card, cut from the cover painting (assets-src/art/raw/keyart-*.png): the icons
-// are Momo's face in his headphones, the card is the wide cover with the logo on it.
-// usage: node scripts/meta.mjs   (after node scripts/art.mjs, which makes public/art/logo.png)
+// Favicon, app icons and the social card, from the game's own renders (scripts/cover): the icons are Momo's face
+// in his headphones on the cover's pink (assets-src/art/raw/icon.png), the card is the roof with the cover's name
+// lettered over it (assets-src/art/raw/og.png).
+// usage: node scripts/meta.mjs
 import sharp from 'sharp'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -10,12 +11,12 @@ const RAW = path.join(ROOT, 'assets-src/art/raw')
 const PUB = path.join(ROOT, 'public')
 
 // head, headphones and collar
-const head = await sharp(path.join(RAW, 'keyart-p.png')).extract({ left: 250, top: 330, width: 430, height: 430 }).png().toBuffer()
+const icon = path.join(RAW, 'icon.png')
 for (const [file, size] of [['apple-touch-icon.png', 180], ['icon-192.png', 192], ['icon-512.png', 512]])
-  await sharp(head).resize(size, size, { kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toFile(path.join(PUB, file))
+  await sharp(icon).resize(size, size, { kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toFile(path.join(PUB, file))
 
 // browser-tab sizes: closer on the face so it still reads at 16 px, corners rounded
-const face = await sharp(path.join(RAW, 'keyart-p.png')).extract({ left: 318, top: 420, width: 300, height: 300 }).png().toBuffer()
+const face = await sharp(icon).extract({ left: 86, top: 80, width: 340, height: 340 }).png().toBuffer()
 async function tab(size) {
   const r = Math.round(size * 0.22)
   const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${r}" ry="${r}"/></svg>`)
@@ -43,12 +44,6 @@ const entries = sizes.map((s) => {
 })
 fs.writeFileSync(path.join(PUB, 'favicon.ico'), Buffer.concat([header, ...entries, ...sizes.map((s) => pngs[s])]))
 
-// the card: the wide cover, the logo across the sky
-const card = await sharp(path.join(RAW, 'keyart-l.png')).resize(1200, 630, { fit: 'cover', position: 'top' }).png().toBuffer()
-const logo = await sharp(path.join(PUB, 'art/logo.png')).resize({ width: 620 }).png().toBuffer()
-const lm = await sharp(logo).metadata()
-await sharp(card)
-  .composite([{ input: logo, left: Math.round((1200 - 620) / 2), top: 26 }])
-  .jpeg({ quality: 86, mozjpeg: true })
-  .toFile(path.join(PUB, 'og.jpg'))
-console.log('icons, favicon, og.jpg', lm.height)
+// the card
+await sharp(path.join(RAW, 'og.png')).removeAlpha().jpeg({ quality: 86, mozjpeg: true }).toFile(path.join(PUB, 'og.jpg'))
+console.log('icons, favicon, og.jpg')

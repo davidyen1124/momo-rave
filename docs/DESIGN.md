@@ -18,10 +18,11 @@ sound effects that land on the beat.
 
 ## The first ten seconds
 
-1. The page opens on a **manga volume cover** (Codex painting): Momo in headphones at two turntables on a rooftop,
-   a giant screentoned moon, cats with glow sticks, and the logo **MOMO RAVE** with 猫の集会 under it. Alive at rest:
-   a slow ring of focus lines turns behind the logo, the moon's tone shimmers. One line: "Momo the cat DJs the
-   rooftop all night. Sound on." One button: **Start the set**.
+1. The page opens on a **manga volume cover**, drawn by the game itself (David, 2026-12-06: no image_gen on the
+   cover, the card or the icons; the game's PS1 and manga look everywhere). The cover is the game's Momo standing
+   at two turntables with a paw up, the moon and lasers behind him, and the crowd's paws and glow sticks in front,
+   all in focus lines. Over it, **MOMO RAVE** is lettered like the page's sound effects, with 屋上ねこ集会 under it.
+   One line: "Momo the cat DJs the rooftop all night. Sound on." One button: **Start the set**.
 2. Press it and the cover **turns like a page** (right to left, the way manga is read) onto page 1: a wide panel of
    the rooftop under the moon, then Momo's paw pulling a record from the crate (シュッ), the needle dropping (ポトッ),
    a crowd cat's ears pricking (ピクッ). The first beat lands and the page gets its first ドン.
