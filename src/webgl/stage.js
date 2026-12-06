@@ -442,7 +442,7 @@ export async function createStage(renderer, { onProgress = () => {}, model = ass
       blobs.push(b)
       return b
     }
-    add(0, 0, -0.1, 0.7)
+    add(0, 0, 0.2, 0.52) // Momo, under his feet
     for (const c of crowd) c.blob = add(c.node.position.x, c.y0, c.node.position.z, 0.42)
   }
 

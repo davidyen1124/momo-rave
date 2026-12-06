@@ -12,6 +12,7 @@ import { createBrain } from './dj/brain.js'
 import { CRATE, FAMILY, fetchRecord } from './audio/tracks.js'
 import { createSfx } from './audio/sfx.js'
 import { createInk } from './ink.js'
+import { createDirector, moodOf } from './director.js'
 import { asset } from './asset.js'
 
 const $ = (s) => document.querySelector(s)
@@ -153,6 +154,7 @@ function begin() {
   begunAt = performance.now()
   $('#app').hidden = false
   page.show('calm', { instant: true, index: 0, flip: false })
+  director.laid(ctx.currentTime, 'calm')
   ink.repage()
   brain.start()
   // the cover turns like a manga page, and is gone
@@ -205,17 +207,11 @@ function sim(dt, blind = false) {
   stage.setMeter('M', dbl(engine.mixer.level('M').peak))
 }
 
-// ── the director: lays out a new page on the phrase, in the shape the music is in ──────────────
+// ── the director: lays out a new page when src/director.js says, in the shape the music is in ─────────
 let mode = 'auto' // 'auto': pages; 'full': one camera on the whole screen
 let fullCam = 'front'
-const cut = { key: '', section: '', splash: -1, sectionId: -1, focusKey: null, page: 0, bar: -1, beat: -1 }
-function moodOf(e) {
-  if (e.blending) return 'mix'
-  const s = e.section
-  if (s === 'intro' || s === 'outro') return 'calm'
-  if (s === 'build' || s === 'break' || s === 'drop' || s === 'verse') return s
-  return 'verse'
-}
+const cut = { page: 0, bar: -1, beat: -1 }
+const director = createDirector()
 function lay(mood, opts = {}) {
   page.show(mood, { ctx: { deck: env.deck }, night: mood === 'break', ...opts })
   cut.page++
@@ -224,34 +220,18 @@ function lay(mood, opts = {}) {
   // the first panel of a page gets a narration box if there is something to say
   narrated = 0
 }
-function direct() {
-  if (!started || !env.record || env.bar < 0) return
-  if (mode === 'full') return
+// a page laid for a visitor (a tap, the controls): now, and the page after it waits its full time
+function layNow() {
   const mood = moodOf(env)
-  const every = reduced.matches ? 16 : env.section === 'build' ? 4 : 8
-  const key = `${env.record.id}:${Math.floor(env.bar / every)}:${mood}`
-  // a drop: one borderless splash panel for its first two bars, then the drop page
-  if (env.section === 'drop' && env.sectionId !== cut.sectionId && !env.blending) {
-    cut.sectionId = env.sectionId
-    cut.key = key
-    if (!reduced.matches) {
-      cut.splash = env.bar + 2
-      lay('drop', { splash: biggest(env) ? 'wide' : pick(['low', 'front', 'crowd']) })
-      return
-    }
-  }
-  if (cut.splash >= 0) {
-    if (env.bar < cut.splash && env.section === 'drop') return
-    cut.splash = -1
-    cut.key = ''
-  }
-  // a panel a visitor blew up stays until the next phrase
-  if (page.current?.opts?.focused && cut.focusKey === key) return
-  if (key === cut.key) return
-  cut.key = key
-  cut.focusKey = null
-  cut.sectionId = env.sectionId
   lay(mood)
+  director.laid(ctx.currentTime, mood)
+}
+function direct() {
+  if (!started || mode === 'full') return
+  const next = director.step(env, ctx.currentTime, reduced.matches)
+  if (!next) return
+  if (next.splash) lay('drop', { splash: biggest(env) ? 'wide' : pick(['low', 'front', 'crowd']) })
+  else lay(next.mood)
 }
 function setMode(m, cam) {
   mode = m
@@ -264,10 +244,7 @@ function setMode(m, cam) {
   if (mode === 'full') {
     page.show(moodOf(env), { full: fullCam, night: env.section === 'break' })
     ink.repage()
-  } else {
-    cut.key = ''
-    direct()
-  }
+  } else layNow()
 }
 $('[data-auto]').addEventListener('click', () => setMode('auto'))
 $('[data-full]').addEventListener('click', () => setMode(mode === 'full' ? 'auto' : 'full'))
@@ -301,7 +278,7 @@ function letter() {
     p.fx.at = momoAt(p)
     // the first beat of a splash gets the one big ドドン (BA-BOOM) and nothing else; after that, a plain ドン every
     // other bar, so the ドドン is said once a drop
-    if (cut.splash >= 0 && bar === cut.splash - 2) {
+    if (director.state.mood === 'splash' && bar === director.state.splashBar) {
       page.panels[0].fx.flash = 0.8
       ink.sfx(page.panels[0], 'dodon', { size: 2, x: 0.3, y: 0.3, life: 1.8 })
     } else if (newBar && bar % 2 === 0) ink.sfx(p, 'don', { size: page.full ? 1.5 : 1.25 })
@@ -476,7 +453,7 @@ function frame(t) {
   narrate()
   ink.update()
   // a picture running to the edge of the screen puts paper behind the lettering in the margins
-  const bleed = !!page.full
+  const bleed = page.bleed
   if (bleed !== shownBleed) html.classList.toggle('bleed', (shownBleed = bleed))
   odd = !odd
   if (odd) return
@@ -589,14 +566,12 @@ canvas.addEventListener('pointermove', (e) => {
 })
 const letGo = () => {
   if (drag?.orbit && drag.moved < 8 && performance.now() - drag.t < 350 && mode === 'auto') {
-    // a tap on a panel: it fills the page until the next phrase; a tap on the filled page puts it back
-    if (page.current?.opts?.focused) {
-      cut.key = ''
-      cut.focusKey = null
-    } else if (page.panels.length > 1) {
+    // a tap on a panel: it fills the page for a page's time; a tap on the filled page puts a page back
+    if (page.current?.opts?.focused) layNow()
+    else if (page.panels.length > 1) {
       page.focus(drag.panel)
       ink.repage()
-      cut.focusKey = cut.key
+      director.laid(ctx.currentTime, 'focus')
     }
   }
   if (drag && !drag.orbit) hands.release()

@@ -1,7 +1,7 @@
 """Momo the DJ as rigid PS1 pieces, built inside Blender (build_rave.py calls build()).
 
-His skin is posed by djpose.py (page units, in the `momo` group's own space: he faces +z, his left is +x, the top of
-his stool is at y SEAT) and cut into body, head and ears; his front legs and tail are cut away and replaced by rigid
+His skin is posed by djpose.py (page units, in the `momo` group's own space: he faces +z, his left is +x, he stands
+on the stage at y FLOOR) and cut into body, head, ears and hind legs (the legs stay planted while the body grooves); his front legs and tail are cut away and replaced by rigid
 pieces the page moves: three tail pieces, and for each front leg an upper leg, a forearm and a paw that hang down
 (-y) from their joints, the way the tomb's DJ's arms did, so src/dj/puppet.js stands them up with two-bone reach.
 
@@ -144,14 +144,18 @@ def build(log=print):
     def tri_count(g):
         return sum(len(f) - 2 for f in g.f)
 
-    # ── the body: trunk, haunches, hind legs; no head, no front legs, no tail ──────────────────────────
+    hind = {'l': wt('femL', 'tibL', 'metL', 'toeHL'), 'r': wt('femR', 'tibR', 'metR', 'toeHR')}
+    legs = np.maximum(hind['l'], hind['r'])
+
+    # ── the body: trunk and haunches; no head, no legs, no tail ────────────────────────────────────
     notbody = np.maximum.reduce([headw, fore, tail])
     fw = notbody[F].mean(1)
-    faces = F[fw < 0.5]
+    # it keeps the tops of the thighs, so the legs go up inside it and no gap opens as it bobs and turns
+    faces = F[(fw < 0.5) & (legs[F].mean(1) < 0.75)]
     # the edges under the head and round the shoulders tuck in under what covers them
     sink = np.clip((np.maximum(fore, headw) - 0.2) / 0.3, 0, 1) * 0.03
     Q = P - N * sink[:, None]
-    v, t = parts.lowpoly(Q, faces, 2050, keep_face)
+    v, t = parts.lowpoly(Q, faces, 1800, keep_face)
     v, t, c = parts.coat_cut(v, t, skin, ('dark', 'pink'), colour)
     body = fur_geo(v, t, c)
     log(f'    momo body {tri_count(body)} tris')
@@ -196,6 +200,19 @@ def build(log=print):
     collar_front = collar_pt(0.0, 0.05, -CW / 2)
     seat = Vector((0, DP.SEAT, float(m.X[JI['pelvis'], 2])))
     obj('body', body, seat, 'momo')
+
+    # ── hind legs: each a rigid piece standing on the stage, pivoting at the floor under its hip, so the page
+    #    can shorten it as he dips on the beat and lean it after his hips; its top tucks up inside his haunches
+    for side, (s, w) in ((1, ('l', hind['l'])), (-1, ('r', hind['r']))):
+        faces = F[(w[F].mean(1) >= 0.4) & (tail[F].mean(1) < 0.5)]
+        sink = np.clip((0.75 - w) / 0.3, 0, 1) * 0.035
+        Q = P - N * sink[:, None]
+        v, t = parts.lowpoly(Q, faces, 240, keep_face)
+        v, t, c = parts.coat_cut(v, t, skin, ('dark', 'pink'), colour)
+        g = fur_geo(v, t, c)
+        hip = m.X[JI['femL' if side > 0 else 'femR']]
+        obj(f'leg_{s}', g, (float(hip[0]), DP.FLOOR, float(hip[2])), 'momo', kind='leg', hip=DP.SEAT - DP.FLOOR)
+        log(f'    momo leg_{s} {tri_count(g)} tris, hip at x {hip[0]:.3f} z {hip[2]:.3f}')
 
     # ── the bell, hanging from the front of his collar: it swings about the ring it hangs from ─────────
     bell = Geo()

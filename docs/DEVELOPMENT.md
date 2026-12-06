@@ -26,7 +26,9 @@ npm run gen          # texture paintings with Codex image_gen (assets-src/art/ma
 |---|---|
 | `src/main.js` | Boot, the cover, the loop, the page's director (which layout when), the lettering on the beat, touch |
 | `src/webgl/stage.js` | The rooftop: loads `rave.glb`, the PS1 shader, lights, crowd (cloned from prototypes), beams, fireworks, the train and door; `draw(camera, target)` photographs it into one panel's picture |
-| `src/webgl/page.js` | The manga page: templates per screen shape (portrait, landscape, short) and mood, slanted panels in reading order, each panel a render target at console resolution, composited on paper with ink borders, screentone, focus and speed lines |
+| `src/webgl/layout.js` | The koma-wari: page templates per screen shape (portrait, landscape, short) and mood as slanted guillotine cuts in degrees, the margins and gutters; `npm run check` lays every one out at every size against the rules in References/LAYOUT.md, `npm run layouts` draws them all (.qa/layouts.png) |
+| `src/director.js` | When the page turns: on a bar line, at least 8 bars after the last page, a 4-bar splash on a drop (`npm run check` plays both records through it) |
+| `src/webgl/page.js` | The manga page: lays out layout.js's templates in reading order, each panel a render target at console resolution, composited on paper with ink borders, screentone, focus and speed lines |
 | `src/webgl/shots.js` | The cameras a panel can be: where each stands, what it looks at, how far it may be turned |
 | `src/ink.js` | HTML lettering over the panels: katakana sound effects with English glosses, narration boxes, balloons |
 | `src/dj/brain.js` | What Momo decides: the next record (a visitor's pick first), every mix and trick planned in bars on the beat maps |

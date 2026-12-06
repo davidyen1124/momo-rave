@@ -1,84 +1,15 @@
 // The page: the screen is a page of manga, and every panel on it is a live photograph of the roof through its
 // own camera, drawn at the console's resolution (about 360 lines for the whole screen, whatever the panel's
-// size) and pasted onto paper in crisp ink. Pages are laid out from templates (rows top to bottom, panels in a
-// row right to left, the way manga reads), re-cut whenever the director says, and drawn in panel by panel.
+// size) and pasted onto paper in crisp ink. Pages are laid out from the koma-wari templates in layout.js (tiers top
+// to bottom, panels right to left, the way manga reads), re-cut whenever the director says, and drawn in panel by
+// panel.
 import * as THREE from 'three'
 import { SHOTS, View, catShot } from './shots.js'
+import { LAYOUTS, frame, lay } from './layout.js'
 
 const LINES = 360
 
-// ── templates ─────────────────────────────────────────────────────────────────
-// A row: { h: share of the height, tilt: how far the gutter under it drops from right to left (share of the
-// page's height), cells }. A cell: { w: share of the row, role, tilt: how far the gutter on its left leans
-// (bottom against top, share of the page's width) }. Cells are listed right to left.
-const T = {
-  portrait: {
-    calm: [
-      [{ h: 1.3, cells: [{ role: 'wide' }] }, { h: 1, cells: [{ role: 'paws' }, { role: 'cat' }] }, { h: 0.8, cells: [{ role: 'crowd' }] }],
-      [{ h: 1, cells: [{ w: 1.2, role: 'momo' }, { role: 'moon' }] }, { h: 1.3, tilt: 0.03, cells: [{ role: 'front' }] }, { h: 0.8, cells: [{ role: 'cat' }, { role: 'paws' }] }],
-    ],
-    verse: [
-      [{ h: 1, cells: [{ w: 1.3, role: 'momo', tilt: 0.06 }, { role: 'cat' }] }, { h: 1.1, tilt: 0.04, cells: [{ role: 'crowd' }] }, { h: 0.9, cells: [{ role: 'paws' }, { w: 1.2, role: 'side' }] }],
-      [{ h: 1.4, tilt: -0.05, cells: [{ role: 'front' }] }, { h: 1, cells: [{ role: 'cat', tilt: -0.08 }, { w: 1.1, role: 'paws' }] }],
-      [{ h: 0.9, cells: [{ role: 'wide' }] }, { h: 1.2, tilt: 0.05, cells: [{ role: 'deck' }, { w: 1.2, role: 'momo' }] }, { h: 0.9, cells: [{ role: 'cat' }, { role: 'cat' }, { role: 'cat' }] }],
-    ],
-    build: [
-      [{ h: 0.8, cells: [{ role: 'paws' }, { role: 'cat' }] }, { h: 0.6, tilt: 0.05, cells: [{ role: 'face' }] }, { h: 0.8, tilt: -0.05, cells: [{ role: 'cat' }, { role: 'deck' }, { role: 'cat' }] }, { h: 0.5, cells: [{ role: 'eyes' }] }],
-      [{ h: 1, cells: [{ role: 'cat', tilt: 0.1 }, { role: 'cat', tilt: -0.1 }, { role: 'cat' }] }, { h: 0.7, tilt: 0.06, cells: [{ role: 'paws' }] }, { h: 0.6, cells: [{ role: 'eyes' }] }],
-    ],
-    drop: [
-      [{ h: 1.3, tilt: 0.08, cells: [{ role: 'front' }] }, { h: 1, tilt: -0.06, cells: [{ role: 'crowd', tilt: -0.1 }, { role: 'cat' }] }],
-      [{ h: 1, tilt: -0.07, cells: [{ role: 'cat' }, { w: 1.3, role: 'low', tilt: 0.1 }] }, { h: 1.2, cells: [{ role: 'crowd' }] }],
-    ],
-    break: [
-      [{ h: 1, cells: [{ role: 'moon' }] }, { h: 0.9, cells: [{ role: 'city' }] }, { h: 0.6, cells: [{ role: 'cat' }, { w: 1.4, role: 'momo' }] }],
-      [{ h: 1.4, cells: [{ role: 'sky' }] }, { h: 0.8, cells: [{ role: 'cat' }, { role: 'face' }] }],
-    ],
-    mix: [
-      [{ h: 1, cells: [{ role: 'deckA', tilt: 0.08 }, { role: 'deckB' }] }, { h: 1, tilt: 0.05, cells: [{ role: 'momo' }] }, { h: 0.7, cells: [{ role: 'crowd' }] }],
-      [{ h: 1.2, cells: [{ role: 'deckA' }, { w: 1.2, role: 'top', tilt: -0.06 }, { role: 'deckB' }] }, { h: 1, cells: [{ role: 'front' }] }],
-    ],
-  },
-  landscape: {
-    calm: [
-      [{ h: 1, cells: [{ role: 'paws' }, { w: 2.2, role: 'wide' }] }, { h: 0.75, cells: [{ role: 'cat' }, { w: 1.3, role: 'crowd' }, { role: 'momo' }] }],
-      [{ h: 1, cells: [{ w: 1.6, role: 'moon' }, { role: 'momo' }, { role: 'cat' }] }],
-    ],
-    verse: [
-      [{ h: 1.15, cells: [{ role: 'cat' }, { w: 2, role: 'front', tilt: 0.05 }, { role: 'paws' }] }, { h: 0.8, tilt: 0.03, cells: [{ w: 1.5, role: 'crowd' }, { role: 'side' }] }],
-      [{ h: 1, cells: [{ w: 1.4, role: 'momo', tilt: -0.06 }, { role: 'deck' }] }, { h: 0.85, tilt: -0.03, cells: [{ role: 'cat' }, { role: 'cat' }, { w: 1.6, role: 'wide' }] }],
-      [{ h: 1, cells: [{ role: 'cat' }, { w: 1.2, role: 'back' }, { w: 1.6, role: 'front' }] }],
-    ],
-    build: [
-      [{ h: 0.55, cells: [{ role: 'face' }] }, { h: 0.7, tilt: 0.04, cells: [{ role: 'cat' }, { role: 'paws' }, { role: 'cat' }, { role: 'deck' }] }, { h: 0.55, tilt: -0.04, cells: [{ w: 1.5, role: 'crowd' }, { role: 'eyes' }] }],
-      [{ h: 1, cells: [{ role: 'cat', tilt: 0.12 }, { role: 'cat', tilt: -0.12 }, { role: 'cat', tilt: 0.12 }, { role: 'cat', tilt: -0.12 }, { role: 'eyes' }] }],
-    ],
-    drop: [
-      [{ h: 1, cells: [{ role: 'crowd', tilt: 0.1 }, { w: 1.6, role: 'low', tilt: -0.08 }, { role: 'cat' }] }],
-      [{ h: 1.2, tilt: 0.06, cells: [{ w: 2, role: 'front' }, { role: 'cat' }] }, { h: 0.7, cells: [{ role: 'sky' }, { role: 'crowd' }] }],
-    ],
-    break: [
-      [{ h: 1, cells: [{ w: 2, role: 'city' }, { role: 'moon' }] }, { h: 0.55, cells: [{ role: 'cat' }, { w: 1.4, role: 'momo' }] }],
-      [{ h: 1, cells: [{ role: 'face' }, { w: 2.4, role: 'sky' }] }],
-    ],
-    mix: [
-      [{ h: 1, cells: [{ role: 'deckA' }, { w: 1.2, role: 'momo', tilt: 0.06 }, { role: 'deckB' }] }, { h: 0.6, cells: [{ role: 'crowd' }] }],
-      [{ h: 1, cells: [{ role: 'deckA', tilt: 0.08 }, { role: 'top' }, { role: 'deckB', tilt: -0.08 }] }],
-    ],
-  },
-  short: {
-    calm: [[{ h: 1, cells: [{ role: 'paws' }, { w: 1.8, role: 'wide' }, { role: 'cat' }] }]],
-    verse: [
-      [{ h: 1, cells: [{ role: 'cat' }, { w: 1.8, role: 'front', tilt: 0.08 }, { role: 'paws' }] }],
-      [{ h: 1, cells: [{ w: 1.4, role: 'momo' }, { role: 'deck' }, { w: 1.2, role: 'crowd' }] }],
-    ],
-    build: [[{ h: 1, cells: [{ role: 'cat', tilt: 0.1 }, { role: 'face', tilt: -0.1 }, { role: 'cat', tilt: 0.1 }, { role: 'eyes' }] }]],
-    drop: [[{ h: 1, cells: [{ role: 'crowd', tilt: 0.12 }, { w: 1.7, role: 'low', tilt: -0.1 }, { role: 'cat' }] }]],
-    break: [[{ h: 1, cells: [{ w: 2, role: 'moon' }, { role: 'cat' }] }]],
-    mix: [[{ h: 1, cells: [{ role: 'deckA' }, { w: 1.3, role: 'momo' }, { role: 'deckB' }] }]],
-  },
-}
-export const MOODS = Object.keys(T.portrait)
+export const MOODS = Object.keys(LAYOUTS.portrait)
 
 const ROLES = {
   wide: ['wide', 'front'],
@@ -252,6 +183,7 @@ export function createPage(renderer, stage) {
   let panels = []
   let current = null // { mood, index, opts }
   let full = null // a camera name when one view fills the screen
+  let bleed = false // one picture to the edges of the screen: Full, a splash, a panel blown up
   let last = {} // the last template index used per mood
 
   // where the browser keeps its furniture: read from CSS, which knows the safe areas
@@ -272,23 +204,12 @@ export function createPage(renderer, stage) {
     renderer.domElement.style.width = W + 'px'
     renderer.domElement.style.height = H + 'px'
     pixel = Math.max(1, Math.round((H * pr) / LINES)) / pr
-    const a = W / H
-    const s = safe()
-    if (a < 0.9) {
-      cls = 'portrait'
-      Object.assign(margin, { top: s.top + 34, bottom: s.bottom + 58, left: s.left + 10, right: s.right + 10 })
-      gutterH = Math.max(8, Math.min(16, W * 0.026))
-    } else if (H < 460) {
-      cls = 'short'
-      Object.assign(margin, { top: s.top + 26, bottom: s.bottom + 8, left: s.left + 10, right: s.right + 70 })
-      gutterH = 8
-    } else {
-      cls = 'landscape'
-      Object.assign(margin, { top: s.top + 40, bottom: s.bottom + 54, left: s.left + 22, right: s.right + 22 })
-      gutterH = Math.max(10, Math.min(24, W * 0.012))
-    }
-    gutterW = Math.round(gutterH * 0.6)
-    border = Math.max(1.5, Math.min(3.2, Math.min(W, H) * 0.0042))
+    const f = frame(W, H, safe())
+    cls = f.cls
+    Object.assign(margin, f.margin)
+    gutterH = f.gutterH
+    gutterW = f.gutterW
+    border = f.border
     ortho.left = 0
     ortho.right = W
     ortho.top = 0
@@ -301,57 +222,6 @@ export function createPage(renderer, stage) {
 
   // ── building a page ─────────────────────────────────────────────────────────────
   const box = () => ({ x0: margin.left, y0: margin.top, x1: W - margin.right, y1: H - margin.bottom })
-  function geometry(rows, b) {
-    const PW = b.x1 - b.x0
-    const PH = b.y1 - b.y0
-    const sumH = rows.reduce((s, r) => s + (r.h || 1), 0)
-    const ys = [b.y0]
-    let acc = 0
-    for (const r of rows) ys.push(b.y0 + (PH * (acc += r.h || 1)) / sumH)
-    const hline = (k) => {
-      const tilt = k > 0 && k < rows.length ? rows[k - 1].tilt || 0 : 0
-      return (x) => ys[k] + tilt * PH * ((b.x1 - x) / PW - 0.5)
-    }
-    const out = []
-    rows.forEach((row, r) => {
-      const top = hline(r)
-      const bot = hline(r + 1)
-      const tOff = r === 0 ? 0 : gutterH / 2
-      const bOff = r === rows.length - 1 ? 0 : gutterH / 2
-      const mid = (ys[r] + ys[r + 1]) / 2
-      const rh = ys[r + 1] - ys[r]
-      const sumW = row.cells.reduce((s, c) => s + (c.w || 1), 0)
-      const xs = [b.x1]
-      let a = 0
-      for (const c of row.cells) xs.push(b.x1 - (PW * (a += c.w || 1)) / sumW)
-      const vline = (j) => {
-        const tilt = j > 0 && j < row.cells.length ? row.cells[j - 1].tilt || 0 : 0
-        return (y) => xs[j] + tilt * PW * ((y - mid) / rh)
-      }
-      row.cells.forEach((cell, j) => {
-        const R = vline(j)
-        const L = vline(j + 1)
-        const rOff = j === 0 ? 0 : gutterW / 2
-        const lOff = j === row.cells.length - 1 ? 0 : gutterW / 2
-        const meet = (hx, hoff, vx, voff) => {
-          let x = vx(mid) + voff
-          let y = hx(x) + hoff
-          for (let i = 0; i < 4; i++) {
-            x = vx(y) + voff
-            y = hx(x) + hoff
-          }
-          return [x, y]
-        }
-        const TL = meet(top, tOff, L, lOff)
-        const TR = meet(top, tOff, R, -rOff)
-        const BR = meet(bot, -bOff, R, -rOff)
-        const BL = meet(bot, -bOff, L, lOff)
-        out.push({ cell, poly: [TL, TR, BR, BL] })
-      })
-    })
-    return out
-  }
-
   function take() {
     return (
       pool.pop() ||
@@ -461,7 +331,8 @@ export function createPage(renderer, stage) {
     const used = new Set()
     const now = stage.time
     full = opts.full || null
-    if (full || opts.splash) {
+    bleed = !!(full || opts.splash)
+    if (bleed) {
       const role = full || opts.splash
       const c = full ? { name: full, spec: SHOTS[full] } : cast(role, ctx, used)
       const res = take()
@@ -475,24 +346,23 @@ export function createPage(renderer, stage) {
       if (opts.instant) night = nightTo
       return panels
     }
-    const list = T[cls][mood] || T[cls].verse
+    const list = LAYOUTS[cls][mood] || LAYOUTS[cls].verse
     let k = opts.index ?? Math.floor(Math.random() * list.length)
     if (opts.index == null && list.length > 1 && k === last[mood]) k = (k + 1) % list.length
     last[mood] = k
-    // a mirror image now and then, so the same template does not always lean the same way
+    // a mirror image of its slants now and then, so the same template does not always lean the same way
     const flip = opts.flip ?? Math.random() < 0.5
-    const rows = list[k].map((r) => ({ ...r, tilt: (r.tilt || 0) * (flip ? -1 : 1), cells: r.cells.map((c) => ({ ...c, tilt: (c.tilt || 0) * (flip ? -1 : 1) })) }))
-    const geo = geometry(rows, box())
-    geo.forEach((g, i) => {
-      const c = cast(g.cell.role, ctx, used)
+    const tree = list[k]
+    lay(tree, box(), { gutterH, gutterW }, flip).panels.forEach((g, i) => {
+      const c = cast(g.role, ctx, used)
       const res = take()
-      const p = { res, role: g.cell.role, name: c.name, cat: c.cat, view: new View(c.name, c.spec), born: now, delay: opts.instant ? 0 : i * 0.07, fx: {}, index: i }
+      const p = { res, role: g.role, name: c.name, cat: c.cat, view: new View(c.name, c.spec), born: now, delay: opts.instant ? 0 : i * 0.07, fx: {}, index: i }
       comp.add(res.mesh)
       place(p, g.poly)
       p.wipe = opts.instant ? 1 : 0
       panels.push(p)
     })
-    current = { mood, opts, rows }
+    current = { mood, opts, rows: { tree, flip, cls } }
     nightTo = opts.night ? 1 : 0
     if (opts.instant) night = nightTo
     return panels
@@ -502,6 +372,7 @@ export function createPage(renderer, stage) {
     for (const q of panels) if (q !== p) give(q)
     panels = [p]
     full = p.name
+    bleed = true
     p.index = 0
     p.delay = 0
     place(p, [[0, 0], [W, 0], [W, H], [0, H]], [0, 0, 0, 0])
@@ -515,7 +386,9 @@ export function createPage(renderer, stage) {
       for (const p of panels) place(p, [[0, 0], [W, 0], [W, H], [0, H]], [0, 0, 0, 0])
       return
     }
-    const geo = geometry(current.rows, box())
+    // turned from upright to sideways (or back): a page of the new shape, in the same mood
+    if (current.rows.cls !== cls) return show(current.mood, { ...current.opts, instant: true })
+    const geo = lay(current.rows.tree, box(), { gutterH, gutterW }, current.rows.flip).panels
     if (geo.length !== panels.length) return show(current.mood, { ...current.opts, instant: true })
     geo.forEach((g, i) => place(panels[i], g.poly))
   }
@@ -589,6 +462,9 @@ export function createPage(renderer, stage) {
     },
     get full() {
       return full
+    },
+    get bleed() {
+      return bleed
     },
     get size() {
       return { W, H, pixel, pr, cls, margin, border }

@@ -310,12 +310,6 @@ roof.add(face((-0.68, TY - 0.33, TB['z1'] + 0.025), (1, 0, 0), (0, 1, 0), 1.36, 
 roof.add(box(1.42, 0.32, 0.02), 'env', 0x18181c, smooth=False, m=T(0, TY - 0.19, TB['z1'] + 0.013))
 LAMPS.append((Vector((0, TY - 0.2, TB['z1'] + 0.12)), (1.0, 0.35, 0.75), 0.35, 1.0, Vector((0, 0, 1))))
 
-# his stool: two crates and a cushion
-STOOL = Vector((0, 0, -0.13))
-crate(T(STOOL.x, 0, STOOL.z) @ RY(0.03))
-crate(T(STOOL.x, CH, STOOL.z) @ RY(-0.02), faces=('front', 'back', 'right', 'left'))
-roof.add(loft(rounded_rect(0.52, 0.46, 0.06, n=1), [(2 * CH - 0.005, 0.96, 0.96), (2 * CH + 0.02, 1, 1), (2 * CH + 0.045, 0.94, 0.94)]), 'env', 0xb02a48, smooth=True, m=T(STOOL.x, 0, STOOL.z))
-
 # the record box: a crate of records on a stack of crates, behind him to his left
 RB = T(1.5, 0, -0.42) @ RY(0.22)
 for j in range(4):
@@ -1056,7 +1050,7 @@ g.add(disc(0.088, 10, uv_rect=uv(FIRST_SLEEVE)), 'prop', 0xffffff, smooth=False,
 obj('carry_label', g, pivot=(0, 0, 0), parent='carry', kind='label')
 
 # ════════════════════════════════════════════════════════════════════════════
-# Momo, on his stool
+# Momo, standing at the decks
 # ════════════════════════════════════════════════════════════════════════════
 import dj  # noqa: E402
 dj.DP_ATLAS['iris'] = uv('iris')

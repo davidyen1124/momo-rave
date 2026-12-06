@@ -515,7 +515,7 @@ for o in scene.objects:
     if o.get('ctl') or o.name.startswith(('platter_', 'tonearm_')):
         targets['desk'].append(o.matrix_world.translation + Vector((0, 0, 0.03)))
 report = {}
-STAGE = (-2.25, 2.25, -1.65, 2.4)   # x0, x1, z0, z1 (page): the stage, the table, the stool, the crates: the desk itself
+STAGE = (-2.25, 2.25, -1.65, 2.4)   # x0, x1, z0, z1 (page): the stage, the table, the crates: the desk itself
 
 
 def on_desk(p):

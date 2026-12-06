@@ -1,5 +1,5 @@
-// Momo's body. The model is rigid pieces, as characters were on that console: a cat sitting up on a crate,
-// and for each front leg an upper leg, a foreleg and a paw. Every frame this is told where each paw wants to
+// Momo's body. The model is rigid pieces, as characters were on that console: a cat standing up at the decks on
+// two hind legs that stay planted on the stage, and for each front leg an upper leg, a foreleg and a paw. Every frame this is told where each paw wants to
 // be and how lively the music is; it works out the elbows (two-bone reach, with a little rubber in it for the
 // far corners of the table), leans and turns the body after the paws, nods his head on the beat, and keeps
 // his ears, eyes, bell and tail alive.
@@ -121,6 +121,8 @@ export function createPuppet(stage) {
   const bell = nodes.bell
   const bellHome = bell ? bell.quaternion.clone() : null
   const tail = [nodes.tail_1, nodes.tail_2, nodes.tail_3].filter(Boolean).map((n) => ({ n, home: n.quaternion.clone() }))
+  // his hind legs stand on the stage: each pivots at the floor under its hip and goes up inside his haunches
+  const legs = [nodes.leg_l, nodes.leg_r].filter(Boolean).map((n) => ({ n, hip: n.userData.hip || 0.52 }))
   // where the headphone cups are, in the body's space (a paw goes to one to listen)
   const cups = { l: new THREE.Vector3(0.3, 1.95, 0.05), r: new THREE.Vector3(-0.3, 1.95, 0.05) }
   if (nodes.phones) {
@@ -173,6 +175,11 @@ export function createPuppet(stage) {
     const sq = 1 - 0.022 * dip * groove
     body.scale.set(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6)
     body.updateWorldMatrix(true, false)
+    // the knees give as he dips, the legs lean after his hips, and his feet turn a little with him
+    for (const g of legs) {
+      g.n.scale.y = 1 + pose.bob / g.hip
+      g.n.rotation.set(-pose.lean * 0.4, pose.twist * 0.45, -Math.asin(THREE.MathUtils.clamp(pose.sway / g.hip, -0.5, 0.5)))
+    }
     reach(arms.l, dt)
     reach(arms.r, dt)
 

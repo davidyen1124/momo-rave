@@ -32,9 +32,13 @@ sound effects that land on the beat.
 The screen is a manga page. Each panel (koma) is a live PS1 render of the rooftop through its own camera.
 
 - **Paper**: off-white page, crisp black ink borders (≈ 2.5–3 px at 1x), gutters wider between rows than between
-  columns, as in printed manga. Panels can be slanted; on big moments one panel breaks its border (断ち切り) and runs
+  columns, as in printed manga. Panels can be slanted, the way real pages slant them (References/LAYOUT.md,
+  `src/webgl/layout.js`, checked by `npm run check`): 1–3 slants a page, tier lines tilted 3–8° and all the same way,
+  vertical gutters plumb or leaned 9–16°, never carrying on into the tier below; tall panels beside stacked ones; on big moments one panel breaks its border (断ち切り) and runs
   to the edge of the screen. In a breakdown the gutters go black (the manga convention for night and memory).
-- **Panels re-cut on the phrase** (every 8 bars at a phrase line from the beat map), the way the original's
+- **Panels re-cut on the phrase** (every 8 bars at a phrase line from the beat map), and never sooner: a page stays
+  at least 8 bars (~12 s), a new section waits for that, and the page before a drop is left up so the drop turns it
+  (David, 2026-12-06: "it sometimes change the scene too quickly"; `src/director.js`). The way the original's
   director cut cameras. The layout follows the music:
 
 | Section | Page | Cameras | Ink |
@@ -42,7 +46,7 @@ The screen is a manga page. Each panel (koma) is a live PS1 render of the roofto
 | intro / outro | 3–4 calm panels | wide, crowd, paws | light tone |
 | verse | 4–5 panels, one slanted | momo, paws, cat close-up, crowd | SFX on the one |
 | build | narrow panels that multiply and tilt, the last ones tiny close-ups (eyes, paw on FILTER) | face, paws, cat eyes | ゴゴゴ grows, flow lines |
-| drop | ONE borderless splash for 1–2 bars, then 3 big slanted panels | low hero shot, wide | 集中線 focus lines on Momo, ドン!! huge, crowd jumps, lasers |
+| drop | ONE borderless splash for 4 bars (~6 s), then 3 big slanted panels | low hero shot, wide | 集中線 focus lines on Momo, ドン!! huge, crowd jumps, lasers |
 | breakdown | 2–3 wide quiet panels, black gutters | city, moon, one cat | シーン |
 | mix | the page splits A / B down a diagonal: a paw in each | paws A, paws B, momo | narration boxes |
 
@@ -64,7 +68,7 @@ A five-storey building in a Tokyo back street, at night, seen from its roof. Roo
 
 - **Stage**: a platform of stacked plastic beer crates (yellow, red, blue) with plywood on top, 0.5 m above the roof.
   The gear from tomb-raver (two turntables, the mixer, the record crate: `src/dj/layout.json`), on a plywood table on
-  more crates. Momo sits up on a crate stool behind it.
+  more crates. Momo stands behind it, on his hind legs, the way DJs do (no stool: David, 2026-12-06).
 - **Behind him**: the FRP water tank on its steel frame (square embossed panels), hung with a hand-painted banner
   猫の集会 / MOMO RAVE. PA stacks either side on crates. PAR cans on the tank frame, the laser on top of the tank.
 - **Around**: the stairwell house (塔屋) with a steel door and an exit sign, a glowing drink vending machine beside it,

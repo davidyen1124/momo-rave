@@ -14,3 +14,4 @@ local/
 .venv-audio/
 research/
 assets-src/art/rejects/
+__pycache__/

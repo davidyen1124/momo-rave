@@ -15,7 +15,7 @@ Every Blender goes through `blender.sh` (one Blender on the Mac at a time, `-t 0
 | file | what |
 | --- | --- |
 | `build_rave.py` | the roof, the stage and gear, the stairwell, shrine, AC units, laundry, bulbs, city, railway, tower, sky, moon; places Momo and the cats; bakes the light; exports |
-| `momo/dj.py`, `momo/djpose.py` | Momo from MomoPrime's PS1 Momo, sat up on his stool, cut into rigid pieces |
+| `momo/dj.py`, `momo/djpose.py` | Momo from MomoPrime's PS1 Momo, standing at the decks on his hind legs, cut into rigid pieces |
 | `cats/poses.py`, `cats/crowd.py` | the crowd (six kinds, Zoomies coats), the sleeper and the watcher |
 | `kit.py` | Geo and the primitives |
 | `preview.py` | renders the GLB the way stage.js shades it (EEVEE), and the sight check |
@@ -60,7 +60,8 @@ cloth hangs across its front between the stacks with the lit DJ MOMO sign on it 
 
 | node | parent | pivot (world) | userData | tris |
 | --- | --- | --- | --- | --- |
-| `body` | momo | (0, 0.52, -0.13), the seat | | 2539 |
+| `body` | momo | (0, 0.52, -0.13), his haunches | | 2058 |
+| `leg_l`, `leg_r` | momo | on the stage under each hip (+-0.36, 0, 0.12) | kind 'leg', hip 0.52 (pivot to hip) | 330, 272 |
 | `head` | body | (0, 1.43, -0.07), the neck | | 1632 |
 | `ear_l`, `ear_r` | head | ear roots (+-0.35, 1.97, 0.15) | kind 'ear' | 187, 179 |
 | `eye_l`, `eye_r` | head | (+-0.19, 1.76, 0.31) | kind 'eye' | 86 |

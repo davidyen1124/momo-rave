@@ -5,6 +5,8 @@
   "type": "module",
   "description": "MOMO RAVE: Momo the cat DJs the cats night meeting (猫の集会) on a Tokyo rooftop, drawn live as a PS1-era manga.",
   "scripts": {
+    "check": "node scripts/check.mjs",
+    "layouts": "node scripts/layouts.mjs",
     "dev": "vite --port 5290 --strictPort",
     "build": "vite build",
     "preview": "vite preview --port 5291 --strictPort",
