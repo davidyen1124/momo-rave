@@ -7,3 +7,10 @@ assets-src/art/logs
 assets-src/art/ref
 .DS_Store
 assets-src/blender/__pycache__
+.qa/
+assets-src/art/rejects
+local/
+.songmap/
+.venv-audio/
+research/
+assets-src/art/rejects/

@@ -3,117 +3,122 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover" />
-    <title>TOMB RAVER: DJ Monolith, live from Burial Chamber 2</title>
-    <meta name="description" content="A Turnstone Pebble, under the name DJ Monolith, plays an endless set on two turntables in a burial chamber. Every time a hand touches a knob the music really changes. Fan-made, unofficial." />
-    <meta name="theme-color" content="#0b0810" />
-    <meta property="og:title" content="TOMB RAVER" />
-    <meta property="og:description" content="DJ Monolith, live from Burial Chamber 2. An endless set, mixed by hand. A fan-made page." />
+    <title>MOMO RAVE: the cats' rooftop rave</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Momo the cat DJs the neighbourhood cats' secret rooftop rave in Tokyo, all night, on two turntables, drawn live as a manga." />
+    <meta name="theme-color" content="#f3efe6" />
+    <meta property="og:title" content="MOMO RAVE" />
+    <meta property="og:description" content="Momo the cat DJs the cats' rooftop rave, drawn live as a manga. Sound on." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://davidyen1124.github.io/tomb-raver/" />
-    <meta property="og:image" content="https://davidyen1124.github.io/tomb-raver/og.jpg" />
+    <meta property="og:image" content="/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://davidyen1124.github.io/tomb-raver/og.jpg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preload" href="/art/title.png" as="image" />
     <link rel="preload" href="/art/logo.png" as="image" />
     <style>
+      /* the first paint: the cover of volume one, on its own, before any script */
       html,
       body {
         height: 100%;
         margin: 0;
         overflow: hidden;
-        background: #000;
-        color: #d8c9a0;
+        background: #f3efe6;
       }
-      /* The first paint, and all there is before the set: the picture, the name and, once the room has
-         loaded, one thing to press. Until then a thin dark red bar runs along the foot of it. */
-      .title {
+      .cover-wrap {
         position: fixed;
         inset: 0;
-        z-index: 20;
-        box-sizing: border-box;
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        justify-items: center;
-        padding: max(7vh, env(safe-area-inset-top)) 4vw max(9vh, env(safe-area-inset-bottom));
-        background:
-          linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.1) 30%, rgba(0, 0, 0, 0) 55%, rgba(8, 0, 0, 0.6) 84%, rgba(0, 0, 0, 0.88) 100%),
-          #000 url(/art/title.png) 50% 42% / cover no-repeat;
-        image-rendering: pixelated;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-font-smoothing: none;
-        transition: opacity 0.5s steps(6);
-      }
-      .title.gone {
-        opacity: 0;
+        z-index: 30;
+        perspective: 1800px;
         pointer-events: none;
       }
-      .logo {
-        margin: 0;
-        width: min(80vw, 104vh, 896px);
-      }
-      .logo img {
-        display: block;
-        width: 100%;
-        height: auto;
-        image-rendering: pixelated;
-        filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.8));
-      }
-      .title [data-start] {
-        grid-row: 3;
-      }
-      .title-bar {
+      .cover {
         position: absolute;
-        left: 0;
-        bottom: 0;
-        height: max(6px, 1.4vh);
-        width: 0;
-        background: #7c1010;
+        inset: 0;
+        overflow: hidden;
+        background: #141a33 url(/art/keyart-p-small.jpg) 50% 38% / cover no-repeat;
+        transform-origin: 100% 50%;
+        pointer-events: auto;
+        box-shadow: 0 0 0 1px #000;
+      }
+      @media (min-aspect-ratio: 9/10) {
+        .cover {
+          background-image: url(/art/keyart-l-small.jpg);
+          background-position: 50% 30%;
+        }
       }
     </style>
   </head>
   <body>
-    <!-- the title: a still, the name, and one thing to choose -->
-    <section class="title" data-title>
-      <h1 class="logo"><img src="/art/logo.png" alt="Tomb Raver" width="448" height="71" /></h1>
-      <button class="menu-item" data-start hidden>New Set</button>
-      <i class="title-bar" data-boot-bar aria-hidden="true"></i>
-    </section>
-    <canvas id="canvas" aria-label="A low-polygon burial chamber. A blue egg-shaped DJ works two turntables and a mixer on a sarcophagus; a crowd of small mummies dances."></canvas>
-    <div id="app" hidden>
-      <!-- on screen during the set: almost nothing, as in the game -->
-      <div class="hud" data-hud hidden>
-        <div class="bar" data-bar aria-hidden="true"><span data-bar-name></span><i><b data-bar-fill></b></i></div>
-        <p class="doing" data-doing aria-hidden="true"></p>
-        <div class="playing" data-playing></div>
-        <div class="pickup" data-pickup aria-hidden="true"></div>
-        <div class="tip" data-tip aria-hidden="true"></div>
-        <nav class="keys" aria-label="Camera and options">
-          <button data-cam="auto" aria-pressed="true" title="Let the director choose (A)">Auto</button>
-          <button data-cam="back" title="Over the shoulder (1)">1</button>
-          <button data-cam="front" title="From the floor (2)">2</button>
-          <button data-cam="top" title="Straight down on the desk (3)">3</button>
-          <button data-cam="side" title="Along the decks (4)">4</button>
-          <button data-cam="wide" title="From the door (5)">5</button>
-          <button data-mute aria-pressed="false" title="Mute (M)">Mute</button>
-        </nav>
-      </div>
+    <div class="cover-wrap" data-cover-wrap>
+      <!-- the cover of volume one: the painting, the name, and the band round the bottom with one thing to press -->
+      <section class="cover" data-cover>
+        <picture class="cover-art">
+          <source media="(min-aspect-ratio: 9/10)" srcset="/art/keyart-l.jpg" />
+          <img src="/art/keyart-p.jpg" alt="Momo, a white cat with black patches and big headphones, at two turntables on a rooftop under a full moon; a crowd of cats waves glow sticks." />
+        </picture>
+        <header class="cover-head">
+          <span class="volume" aria-hidden="true"><b>1</b><small>VOL.</small></span>
+          <h1 class="logo"><img src="/art/logo.png" alt="Momo Rave" width="1100" height="225" /></h1>
+          <p class="subtitle" lang="ja">屋上ねこ集会</p>
+        </header>
+        <footer class="obi">
+          <i class="obi-bar" data-boot-bar aria-hidden="true"></i>
+          <p class="obi-ja" lang="ja">今夜も屋上で、ニャーニャー。</p>
+          <p class="obi-en">Momo the cat DJs the rooftop all night. <b>Sound on.</b></p>
+          <button class="start" data-start disabled><span data-start-label>Loading the roof…</span></button>
+        </footer>
+      </section>
+    </div>
 
-      <!-- Only when the browser is holding the sound back: it lets no page play until the page has been
-           touched, and a phone can take the sound away again when the page is put aside. One thing to
-           press, and pressing anything at all brings the music back. -->
+    <canvas id="canvas" tabindex="-1" aria-label="A manga page drawn live: low-polygon panels of a Tokyo rooftop at night, where Momo the cat DJs on two turntables for a crowd of cats waving glow sticks."></canvas>
+
+    <div id="app" hidden>
+      <!-- the ink on the page: sound effects, narration boxes and speech balloons, laid over the panels -->
+      <div class="ink" data-ink aria-hidden="true"></div>
+
+      <!-- the margins: the chapter line at the top (the record playing), the controls and the page number below -->
+      <header class="hashira" data-hashira>
+        <span class="chapter" data-chapter></span>
+        <span class="track" data-track></span>
+      </header>
+      <nav class="controls" data-controls aria-label="Page and sound">
+        <button data-auto aria-pressed="true" title="Let the pages lay themselves out (A)"><span>Auto</span></button>
+        <button data-full aria-pressed="false" title="One camera, the whole screen (F)"><span>Full</span></button>
+        <span class="cams" role="group" aria-label="Camera">
+          <button data-cam="front" title="In front of the decks (1)">1</button>
+          <button data-cam="momo" title="Momo (2)">2</button>
+          <button data-cam="top" title="Straight down on the desk (3)">3</button>
+          <button data-cam="crowd" title="Over his ears at the crowd (4)">4</button>
+          <button data-cam="wide" title="The whole roof (5)">5</button>
+        </span>
+        <button data-records aria-expanded="false" title="Pick the next record (R)"><span>Records</span></button>
+        <button data-mute aria-pressed="false" title="Mute (M)"><span>Mute</span></button>
+      </nav>
+      <p class="folio" data-folio aria-hidden="true"></p>
+      <div class="tip" data-tip aria-hidden="true"></div>
+
+      <!-- the record box: pick what he plays next -->
+      <section class="records" data-records-sheet hidden aria-label="The record box">
+        <header>
+          <h2>The record box</h2>
+          <p>Pick one and Momo plays it next.</p>
+          <button class="close" data-records-close aria-label="Close">×</button>
+        </header>
+        <ol data-records-list></ol>
+      </section>
+
+      <!-- Only when the browser is holding the sound back: it lets no page play until it has been touched, and a
+           phone can take the sound away again. One thing to press; pressing anything brings the music back. -->
       <div class="wake" data-wake hidden>
-        <button class="menu-item" data-wake-button>Tap for sound</button>
+        <button data-wake-button>Tap for sound</button>
       </div>
       <div class="visually-hidden" aria-live="polite" data-live></div>
     </div>
-    <noscript><p style="position: fixed; inset: 0; display: grid; place-items: center; font: 18px sans-serif; padding: 2em; text-align: center; background: #000; color: #d8c9a0">This page is a small 3D world that makes its own music, and needs JavaScript.</p></noscript>
+    <noscript><p style="position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; margin: 0; padding: 2em; font: 18px sans-serif; text-align: center; background: #f3efe6; color: #111">MOMO RAVE is a small 3D world that plays its own music, and needs JavaScript.</p></noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

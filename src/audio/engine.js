@@ -1,5 +1,4 @@
-// Two decks into a mixer. Works on a live AudioContext and on an offline one (scripts/listen.mjs
-// renders the set to a file that way, so it can be measured without anybody having to listen).
+// Two decks into a mixer: the decks play the records, the mixer is the desk's sound.
 import { Deck, makeIR } from './deck.js'
 import { Mixer, curve } from './mixer.js'
 

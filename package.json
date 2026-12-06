@@ -1,31 +1,29 @@
 {
-  "name": "tomb-raver",
+  "name": "momo-rave",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "TOMB RAVER: a Turnstone Pebble, under the name DJ MONOLITH, plays an endless set in a burial chamber. Fan-made, unofficial.",
+  "description": "MOMO RAVE: Momo the cat DJs the cats night meeting (猫の集会) on a Tokyo rooftop, drawn live as a PS1-era manga.",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5290 --strictPort",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 5291 --strictPort",
+    "deploy": "npm run build && vercel deploy dist --prod --yes --project momo-rave",
     "gen": "node scripts/gen.mjs",
     "textures": "node scripts/textures.mjs",
-    "model": "node scripts/textures.mjs && /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python assets-src/blender/build_tomb.py -- public/models/tomb.glb",
+    "model": "node scripts/textures.mjs && assets-src/blender/blender.sh -P build_rave.py -- ../../public/models/rave.glb",
+    "songs": ".venv-audio/bin/python -I Tools/songmap.py",
     "meta": "node scripts/meta.mjs",
-    "listen": "node scripts/listen.mjs",
-    "look": "node scripts/look.mjs",
-    "poke": "node scripts/poke.mjs",
-    "check": "node scripts/check.mjs",
-    "angles": "node scripts/angles.mjs",
-    "steady": "node scripts/steady.mjs"
+    "art": "node scripts/art.mjs && node scripts/cursors.mjs",
+    "model:preview": "assets-src/blender/blender.sh -P preview.py -- ../../public/models/rave.glb ../../.qa/model"
   },
   "dependencies": {
-    "@fontsource/arvo": "^5.3.0",
-    "@fontsource/silkscreen": "^5.2.0",
+    "@fontsource/bangers": "^5.3.1",
+    "@fontsource/comic-neue": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
     "three": "^0.186.1"
   },
   "devDependencies": {
-    "playwright": "1.63.0",
     "sharp": "^0.35.5",
     "vite": "^8.3.3"
   }

@@ -1,50 +1,50 @@
-/* Written by scripts/textures.mjs. The pointer is his own hand, drawn by the image model (assets-src/art/raw/cursor-*.png):
-   open as it moves about, about to pinch over anything that can be pressed or turned, closed while it holds. */
+/* Written by scripts/cursors.mjs. The pointer is Momo's paw, drawn by the image model (assets-src/art/raw/cursor-*.png):
+   open as it moves about, one toe out over anything that can be pressed or turned, curled while it holds. */
 html {
-  cursor: url(/art/cursor-open.png) 5 2, auto;
+  cursor: url(/art/cursor-open.png) 7 3, auto;
 }
 @supports (cursor: image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto) {
   html {
-    cursor: image-set(url(/art/cursor-open.png) 1x, url(/art/cursor-open-2x.png) 2x) 5 2, auto;
+    cursor: image-set(url(/art/cursor-open.png) 1x, url(/art/cursor-open-2x.png) 2x) 7 3, auto;
   }
 }
 @supports (cursor: -webkit-image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto) and (not (cursor: image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto)) {
   html {
-    cursor: -webkit-image-set(url(/art/cursor-open.png) 1x, url(/art/cursor-open-2x.png) 2x) 5 2, auto;
+    cursor: -webkit-image-set(url(/art/cursor-open.png) 1x, url(/art/cursor-open-2x.png) 2x) 7 3, auto;
   }
 }
 button,
 #canvas.over,
 .wake {
-  cursor: url(/art/cursor-point.png) 5 2, pointer;
+  cursor: url(/art/cursor-point.png) 7 3, pointer;
 }
 @supports (cursor: image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto) {
   button,
 #canvas.over,
 .wake {
-    cursor: image-set(url(/art/cursor-point.png) 1x, url(/art/cursor-point-2x.png) 2x) 5 2, pointer;
+    cursor: image-set(url(/art/cursor-point.png) 1x, url(/art/cursor-point-2x.png) 2x) 7 3, pointer;
   }
 }
 @supports (cursor: -webkit-image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto) and (not (cursor: image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto)) {
   button,
 #canvas.over,
 .wake {
-    cursor: -webkit-image-set(url(/art/cursor-point.png) 1x, url(/art/cursor-point-2x.png) 2x) 5 2, pointer;
+    cursor: -webkit-image-set(url(/art/cursor-point.png) 1x, url(/art/cursor-point-2x.png) 2x) 7 3, pointer;
   }
 }
 #canvas.held,
 button:active {
-  cursor: url(/art/cursor-grab.png) 5 2, grabbing;
+  cursor: url(/art/cursor-grab.png) 7 3, grabbing;
 }
 @supports (cursor: image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto) {
   #canvas.held,
 button:active {
-    cursor: image-set(url(/art/cursor-grab.png) 1x, url(/art/cursor-grab-2x.png) 2x) 5 2, grabbing;
+    cursor: image-set(url(/art/cursor-grab.png) 1x, url(/art/cursor-grab-2x.png) 2x) 7 3, grabbing;
   }
 }
 @supports (cursor: -webkit-image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto) and (not (cursor: image-set(url(a.png) 1x, url(b.png) 2x) 0 0, auto)) {
   #canvas.held,
 button:active {
-    cursor: -webkit-image-set(url(/art/cursor-grab.png) 1x, url(/art/cursor-grab-2x.png) 2x) 5 2, grabbing;
+    cursor: -webkit-image-set(url(/art/cursor-grab.png) 1x, url(/art/cursor-grab-2x.png) 2x) 7 3, grabbing;
   }
 }

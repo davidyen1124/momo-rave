@@ -1,56 +1,107 @@
-// Boot, the title screen, the loop, and the little there is on screen during the set.
+// Boot, the cover, the loop, the page's director, the lettering, and what a visitor can touch.
 import './styles.css'
 import './cursor.css'
+import * as THREE from 'three'
 import { createStage } from './webgl/stage.js'
+import { createPage } from './webgl/page.js'
 import { createPuppet } from './dj/puppet.js'
 import { createEngine } from './audio/engine.js'
 import { createDesk } from './dj/desk.js'
 import { createHands } from './dj/hands.js'
 import { createBrain } from './dj/brain.js'
-import { STYLE_NAMES, keyName } from './audio/records.js'
+import { CRATE, FAMILY, fetchRecord } from './audio/tracks.js'
+import { createSfx } from './audio/sfx.js'
+import { createInk } from './ink.js'
 import { asset } from './asset.js'
 
 const $ = (s) => document.querySelector(s)
+const html = document.documentElement
 const canvas = $('#canvas')
-const q = new URLSearchParams(location.search)
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const coarse = matchMedia('(pointer: coarse)')
+const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
-// ── loading ────────────────────────────────────────────────────────────────
-// The title is on screen already (it is in the page itself). A bar runs along its foot while the room
-// loads; when everything is ready the bar goes and the button appears.
+// ── loading, behind the cover ──────────────────────────────────────────────────────────────────
+// The cover is in the page itself. A bar runs along the top of its band while the roof and the first record
+// load; then the button says what it does.
 const bootBar = $('[data-boot-bar]')
-const stage = await createStage(canvas, { onProgress: (p) => (bootBar.style.width = Math.round(p * 100) + '%') })
-const puppet = createPuppet(stage)
-bootBar.style.width = '100%'
-const grid = () => document.documentElement.style.setProperty('--px', stage.size.pixel + 'px')
-grid()
-window.addEventListener('resize', grid)
-// the button's lettering has to be there before the button is (but do not wait for ever for it)
-await Promise.race([Promise.all([document.fonts.load('700 1em Arvo'), document.fonts.load('400 1em Silkscreen')]), new Promise((r) => setTimeout(r, 3000))]).catch(() => {})
-$('#app').hidden = false
-// the chamber as it is before anybody arrives, waiting behind the title
-stage.setShot('front')
-puppet.update(0.016, { beat: 0, energy: 0.2 })
-stage.render(0.016, { beat: 0, energy: 0.2 })
-bootBar.remove()
 const startButton = $('[data-start]')
-startButton.hidden = false
-startButton.focus({ preventScroll: true })
+const startLabel = $('[data-start-label]')
+let loaded = { roof: 0, record: 0 }
+const progress = () => (bootBar.style.width = Math.round((loaded.roof * 0.6 + loaded.record * 0.4) * 100) + '%')
 
-// ── the set ────────────────────────────────────────────────────────────────
-let ctx, engine, desk, hands, brain
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+renderer.setClearColor(0xf3efe6, 1)
+const stage = await createStage(renderer, {
+  onProgress: (p) => {
+    loaded.roof = p
+    progress()
+  },
+})
+loaded.roof = 1
+progress()
+const puppet = createPuppet(stage)
+const page = createPage(renderer, stage)
+const ink = createInk($('[data-ink]'), page)
+
+// The sound is made ready now and allowed to start only on the press of the button (no page may make a sound
+// before it has been touched), so the first record can be fetched and decoded while the cover is up.
+const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' })
+const engine = createEngine(ctx)
+const desk = createDesk(engine, stage)
+const hands = createHands({ stage, puppet, desk })
+const brain = createBrain({ engine, stage, puppet, hands, desk })
+const sfx = createSfx(ctx, engine.mixer.out)
+
+async function firstRecord() {
+  startButton.disabled = true
+  startLabel.textContent = 'Loading the music…'
+  try {
+    await fetchRecord(ctx, brain.first)
+    loaded.record = 1
+    progress()
+    startButton.disabled = false
+    startLabel.textContent = 'Start the set'
+    bootBar.style.opacity = '0'
+  } catch {
+    startButton.disabled = false
+    startLabel.textContent = 'Try again'
+    retry = true
+  }
+}
+let retry = false
+await Promise.race([document.fonts.load('400 1em "Dela Gothic One"', 'ドン'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {})
+firstRecord()
+
+// ── margins ────────────────────────────────────────────────────────────────────────────────
+function margins() {
+  const s = page.size
+  const m = s.margin
+  html.dataset.shape = s.cls
+  const set = (k, v) => html.style.setProperty(k, Math.round(v) + 'px')
+  set('--ml', m.left)
+  set('--mr', s.cls === 'short' ? m.right : m.right)
+  set('--hh', s.cls === 'short' ? 20 : 24)
+  set('--ht', Math.max(2, m.top - (s.cls === 'short' ? 23 : 31)))
+  set('--cb', Math.max(4, m.bottom - (s.cls === 'portrait' ? 50 : 44)))
+  set('--fb', Math.max(4, m.bottom - 30))
+  set('--fl', m.left)
+  set('--cr', 8 + Math.max(0, m.right - 70))
+  set('--ct', m.top)
+}
+margins()
+window.addEventListener('resize', () => {
+  margins()
+  ink.repage()
+})
+
+// ── the set ───────────────────────────────────────────────────────────────────────────────
 let started = false
 let begunAt = 0
 let muted = false
 
-const LABEL = { trim: 'TRIM', hi: 'HI', mid: 'MID', low: 'LOW', filter: 'FILTER', fader: 'FADER', cue: 'CUE', pitch: 'PITCH', play: 'START / STOP' }
-const WHOLE = { xfader: 'CROSSFADER', master: 'MASTER', echo: 'ECHO', reverb: 'REVERB', fxsel: 'FX: A / BOTH / B' }
-const nameOf = (id) => WHOLE[id] || `${LABEL[id.split('.')[1]]} ${id[0]}`
-
-// A phone's silent switch silences sound that a page synthesises, though not a record played from an
-// <audio> element: it takes the one for a ringtone and the other for music. A newer iPhone (iOS 17 on) can
-// simply be told which this is. For an older one, a silent <audio> element looping alongside makes the
-// same point: while it plays, what the page synthesises is treated as music too. Either has to be done
-// from a touch, which is why this is called from New Set and from the prompt.
+// A phone's silent switch silences sound a page makes, unless the page says it is music: a newer iPhone can be
+// told so; an older one is told by a silent <audio> element looping alongside. Either needs a touch.
 let hush = null
 function unsilence() {
   if (navigator.audioSession) {
@@ -62,8 +113,7 @@ function unsilence() {
   const iphone = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   if (!iphone) return
   if (!hush) {
-    // half a second of nothing, as good a recording as the music is (the phone mixes everything down to match it)
-    const rate = ctx?.sampleRate || 44100
+    const rate = ctx.sampleRate || 44100
     const n = Math.floor(rate / 2)
     const wav = new DataView(new ArrayBuffer(44 + n * 4))
     const text = (at, t) => [...t].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)))
@@ -82,49 +132,47 @@ function unsilence() {
     hush = new Audio(URL.createObjectURL(new Blob([wav.buffer], { type: 'audio/wav' })))
     hush.loop = true
     hush.setAttribute('x-webkit-airplay', 'deny')
-    hush.addEventListener('ended', () => hush.play().catch(() => {})) // (for a phone that does not loop)
+    hush.addEventListener('ended', () => hush.play().catch(() => {}))
   }
   if (hush.paused) hush.play().catch(() => {})
 }
 
-async function begin() {
-  if (started) return
+function begin() {
+  if (retry) {
+    retry = false
+    return firstRecord()
+  }
+  if (started || startButton.disabled) return
   started = true
   unsilence()
-  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' })
-  // (not waited for: if the browser will not let the sound start yet, the set is laid out all the same,
-  // and the prompt further down asks for the touch it wants)
   ctx.resume().catch(() => {})
-  engine = createEngine(ctx)
-  desk = createDesk(engine, stage)
-  hands = createHands({ stage, puppet, desk })
-  brain = createBrain({ engine, stage, puppet, hands, desk, seed: q.has('seed') ? Number(q.get('seed')) : undefined })
   begunAt = performance.now()
-  stage.setShot('back')
-  brain.start(Number(q.get('bar') || 0))
-  const title = $('[data-title]')
-  title.classList.add('gone')
-  setTimeout(() => title.remove(), 700) // once it has faded, it is not there to be tabbed to either
-  $('[data-hud]').hidden = false
-  canvas.focus()
-  window.set = { engine, desk, hands, brain, stage, puppet } // for the curious, and for the QA scripts
-  if (q.has('cam')) camera(q.get('cam'))
+  $('#app').hidden = false
+  page.show('calm', { instant: true, index: 0, flip: false })
+  ink.repage()
+  brain.start()
+  // the cover turns like a manga page, and is gone
+  const wrap = $('[data-cover-wrap]')
+  wrap.classList.add('turning')
+  setTimeout(() => {
+    wrap.classList.add('gone')
+    wrap.remove()
+  }, reduced.matches ? 450 : 900)
+  canvas.focus({ preventScroll: true })
 }
 startButton.addEventListener('click', begin)
 
 // the scheduler runs off a worker's timer, which a background tab does not slow to a crawl
 const ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 25)'], { type: 'text/javascript' })))
-let simAt = 0
 ticker.onmessage = () => {
-  if (!engine) return
+  if (!started) return
   engine.lookahead = document.hidden ? 1.6 : 0.18
-  // with the tab hidden nothing is drawn, but he goes on mixing
   if (document.hidden) sim(0.025, true)
   engine.tick()
 }
 
-const live = () => (brain.state.live ? engine.decks[brain.state.live] : null)
-let env = { beat: 0, energy: 0.2 }
+let env = brain.env(0)
+const v3 = new THREE.Vector3()
 function sim(dt, blind = false) {
   const now = ctx.currentTime
   brain.update(now)
@@ -138,7 +186,7 @@ function sim(dt, blind = false) {
   for (const d of ['A', 'B']) {
     const k = engine.decks[d]
     const v = brain.vis[d]
-    stage.setDeck(d, { loaded: v.loaded, sleeve: v.sleeve, playing: k.playing && now >= k.startedAt, rate: k.rate, progress: k.record ? k.posAt(now) / (k.bars * 16) : 0, needle: v.needle }, dt)
+    stage.setDeck(d, { loaded: v.loaded, sleeve: v.sleeve, playing: k.playing && now >= k.startedAt, rate: k.rate, progress: k.record ? Math.min(1, k.posAt(now) / (k.bars * 16)) : 0, needle: v.needle }, dt)
   }
   const c = brain.carry
   stage.carry.visible = c.on
@@ -151,125 +199,287 @@ function sim(dt, blind = false) {
   stage.setMeter('A', dbl(engine.mixer.level('A').peak * 1.9))
   stage.setMeter('B', dbl(engine.mixer.level('B').peak * 1.9))
   stage.setMeter('M', dbl(engine.mixer.level('M').peak))
-  simAt = now
 }
 
-// ── the director: cuts between cameras on the phrase, and to the room when a drop lands ───────────
-let auto = true
-let phraseSeen = -1
-let cut = 0
-let dropSeen = 0
-function direct(now) {
-  if (!auto) return
-  const k = live()
-  if (!k) return
-  const phrase = Math.floor(k.posAt(now) / 128) + (brain.state.live === 'A' ? 0 : 1000)
-  if (brain.state.dropAt !== dropSeen && now - brain.state.dropAt < 0.4) {
-    // a drop lands on a phrase, so this is that phrase's cut: one cut, not two a frame apart
-    dropSeen = brain.state.dropAt
-    phraseSeen = phrase
-    return stage.setShot(cut++ % 2 ? 'wide' : 'front')
+// ── the director: lays out a new page on the phrase, in the shape the music is in ──────────────
+let mode = 'auto' // 'auto': pages; 'full': one camera on the whole screen
+let fullCam = 'front'
+const cut = { key: '', section: '', splash: -1, sectionId: -1, focusKey: null, page: 0, bar: -1, beat: -1 }
+function moodOf(e) {
+  if (e.blending) return 'mix'
+  const s = e.section
+  if (s === 'intro' || s === 'outro') return 'calm'
+  if (s === 'build' || s === 'break' || s === 'drop' || s === 'verse') return s
+  return 'verse'
+}
+function lay(mood, opts = {}) {
+  page.show(mood, { ctx: { deck: env.deck }, night: mood === 'break', ...opts })
+  cut.page++
+  html.classList.toggle('night', mood === 'break')
+  ink.repage()
+  // the first panel of a page gets a narration box if there is something to say
+  narrated = 0
+}
+function direct() {
+  if (!started || !env.record || env.bar < 0) return
+  if (mode === 'full') return
+  const mood = moodOf(env)
+  const every = reduced.matches ? 16 : env.section === 'build' ? 4 : 8
+  const key = `${env.record.id}:${Math.floor(env.bar / every)}:${mood}`
+  // a drop: one borderless splash panel for its first two bars, then the drop page
+  if (env.section === 'drop' && env.sectionId !== cut.sectionId && !env.blending) {
+    cut.sectionId = env.sectionId
+    cut.key = key
+    if (!reduced.matches) {
+      cut.splash = env.bar + 2
+      lay('drop', { splash: biggest(env) ? 'wide' : pick(['low', 'front', 'crowd']) })
+      return
+    }
   }
-  if (phrase === phraseSeen) return
-  phraseSeen = phrase
-  const order = brain.state.mixing ? ['top', 'back', 'side', 'top', 'front', 'back'] : ['front', 'back', 'wide', 'side', 'front', 'top']
-  stage.setShot(order[cut++ % order.length])
+  if (cut.splash >= 0) {
+    if (env.bar < cut.splash && env.section === 'drop') return
+    cut.splash = -1
+    cut.key = ''
+  }
+  // a panel a visitor blew up stays until the next phrase
+  if (page.current?.opts?.focused && cut.focusKey === key) return
+  if (key === cut.key) return
+  cut.key = key
+  cut.focusKey = null
+  cut.sectionId = env.sectionId
+  lay(mood)
 }
-function camera(name) {
-  auto = name === 'auto'
-  if (!auto) stage.setShot(name)
-  else phraseSeen = -1
-  for (const b of document.querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', String(b.dataset.cam === (auto ? 'auto' : name)))
+function setMode(m, cam) {
+  mode = m
+  if (cam) fullCam = cam
+  html.classList.toggle('full', mode === 'full')
+  $('[data-auto]').setAttribute('aria-pressed', String(mode === 'auto'))
+  $('[data-full]').setAttribute('aria-pressed', String(mode === 'full'))
+  for (const b of document.querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', String(mode === 'full' && b.dataset.cam === fullCam))
+  if (!started) return
+  if (mode === 'full') {
+    page.show(moodOf(env), { full: fullCam, night: env.section === 'break' })
+    ink.repage()
+  } else {
+    cut.key = ''
+    direct()
+  }
 }
-for (const b of document.querySelectorAll('[data-cam]')) b.addEventListener('click', () => camera(b.dataset.cam))
+$('[data-auto]').addEventListener('click', () => setMode('auto'))
+$('[data-full]').addEventListener('click', () => setMode(mode === 'full' ? 'auto' : 'full'))
+for (const b of document.querySelectorAll('[data-cam]')) b.addEventListener('click', () => setMode('full', b.dataset.cam))
 
-// ── what is on the screen ──────────────────────────────────────────────────
-const bar = $('[data-bar]')
-const barName = $('[data-bar-name]')
-const barFill = $('[data-bar-fill]')
-const doing = $('[data-doing]')
-const playing = $('[data-playing]')
-const pickup = $('[data-pickup]')
-const liveRegion = $('[data-live]')
+// ── the lettering, on the beat ────────────────────────────────────────────────────────────────
+const panelsWith = (...names) => page.panels.filter((p) => names.some((n) => p.name === n || p.name.startsWith(n)))
+const anyPanel = () => pick(page.panels)
+let narrated = 0
+function letter() {
+  if (!env.record) return
+  const bar = env.bar
+  const beat = Math.floor(env.beat)
+  const newBar = bar !== cut.bar
+  const newBeat = beat !== cut.beat
+  cut.bar = bar
+  cut.beat = beat
+  if (!newBeat) return
+  const one = beat % 4 === 0
+  const sec = env.section
+  const calm = reduced.matches
+  for (const p of page.panels) {
+    // the effects on a panel follow the section: focus lines on a drop, speed lines in a build, tone in a break
+    p.fx.flow = sec === 'build' && !calm ? Math.min(1, 0.35 + (bar % 8) / 10) : 0
+    p.fx.flowAng = p.fx.flowAng || (Math.random() < 0.5 ? 0 : Math.PI / 2) + (Math.random() - 0.5) * 0.4
+    p.fx.tone = sec === 'break' || sec === 'intro' || sec === 'outro' ? 0.55 : 0
+  }
+  if (sec === 'drop' && one && !calm) {
+    const p = page.full ? page.panels[0] : pick(page.panels)
+    p.fx.focus = 1
+    p.fx.at = momoAt(p)
+    if (newBar && bar % 2 === 0) ink.sfx(p, pick(['don', 'dodon', 'don']), { size: page.full ? 1.5 : 1.25 })
+    if (cut.splash >= 0 && bar === cut.splash - 2) {
+      page.panels[0].fx.flash = 0.8
+      ink.sfx(page.panels[0], 'dodon', { size: 2, x: 0.3, y: 0.3, life: 1.8 })
+    }
+  } else if (sec === 'build' && one && newBar) {
+    const p = pick(page.panels)
+    ink.sfx(p, 'gogogo', { size: 0.8 + (bar % 8) * 0.12, dark: true, rotate: -4 })
+  } else if (sec === 'break' && newBar && bar % 8 === 0) {
+    ink.sfx(pick(page.panels), 'shiin', { size: 0.9, dark: true, rotate: 0, life: 2.4 })
+  } else if (sec === 'verse' && one && newBar && bar % 4 === 2) {
+    const p = pick(page.panels)
+    ink.sfx(p, pick(['zunzun', 'noridori', 'zun', 'nyanya']), { size: 0.8 })
+  }
+  // now and then a cat in a close-up says something
+  if (one && newBar && bar % 4 === 1 && Math.random() < 0.5) {
+    const cats = page.panels.filter((p) => p.cat != null)
+    if (cats.length) {
+      const p = pick(cats)
+      const c = stage.crowd[p.cat]
+      if (c) {
+        const at = stage.toScreen((c.head || c.node).getWorldPosition(v3), p.view.camera, p.box)
+        const loud = sec === 'drop'
+        ink.balloon(p, at.x, at.y - p.box.h * 0.1, loud ? pick(['NYAAA!', 'MEOW!!', 'NYA NYA!']) : pick(['nya~', 'mrrp?', 'nyan!', 'meow', '♪']), { shout: loud })
+      }
+    }
+  }
+}
+// the drop with the most in it, of the record playing
+function biggest(e) {
+  const rec = e.record
+  if (!rec || e.section !== 'drop') return false
+  const drops = rec.sections.filter((x) => x.name === 'drop')
+  const top = drops.reduce((a, b) => (b.energy > a.energy ? b : a), drops[0])
+  return top && rec.sectionAt(e.bar) === top
+}
+const momoHead = new THREE.Vector3()
+function momoAt(p) {
+  const n = stage.nodes.head || stage.nodes.body
+  if (!n) return null
+  return n.getWorldPosition(momoHead)
+}
+
+// what he is doing, said in a box: the jobs his paws are on, and what the brain decides
 let shownTouch = null
-let doingUntil = 0
-let shownPlaying = ''
-let pickupUntil = 0
-let carried = null
 let spoken = 0
-function say(text, seconds = 3) {
-  doing.textContent = text
-  doing.classList.add('on')
-  doingUntil = performance.now() + seconds * 1000
-}
-function hud(now) {
+const said = (t) => t[0].toUpperCase() + t.slice(1) + (/[.!?…]$/.test(t) ? '' : '.')
+function narrate() {
   const t = hands.lastTouch
-  const fresh = t && now - t.at < 1.4
-  // the bar: the control under a hand, and how far round it is
-  if (fresh && t.ctl && stage.controls[t.ctl]?.kind !== 'button') {
-    bar.className = 'bar on' + (t.tag === 'request' ? ' asked' : '')
-    barName.textContent = nameOf(t.ctl)
-    barFill.style.width = Math.round(desk.value[t.ctl] * 100) + '%'
-  } else bar.className = 'bar'
-  if (t && t !== shownTouch && t.tag && t.tag !== shownTouch?.tag) {
-    if (t.tag === 'request') say(`By request: ${nameOf(t.ctl)}`, 2)
-    else say(t.tag[0].toUpperCase() + t.tag.slice(1), 3.2)
+  if (t && t !== shownTouch && t.tag && t.tag !== shownTouch?.tag && performance.now() - begunAt > 1500) {
+    shownTouch = t
+    if (t.tag === 'request') ink.narrate(`By request: ${nameOf(t.ctl)}`, { asked: true, seconds: 2 })
+    else ink.narrate(said(t.tag))
   }
-  shownTouch = t
-  if (performance.now() > doingUntil) doing.classList.remove('on')
-
-  // what is on the decks
-  const rows = ['A', 'B'].filter((d) => engine.decks[d].record && brain.vis[d].loaded).map((d) => {
-    const k = engine.decks[d]
-    const r = k.record
-    return { d, r, bpm: k.bpm.toFixed(1), quiet: engine.presence(d) < 0.06 }
-  })
-  const key = rows.map((x) => `${x.d}${x.r.id}${x.r.seed}${x.bpm}${x.quiet}`).join('|')
-  if (key !== shownPlaying) {
-    shownPlaying = key
-    playing.innerHTML = rows.map((x) => `<div class="record${x.quiet ? ' quiet' : ''}"><img src="${asset(`art/sleeve-${x.r.id}.png`)}" alt="" /><div><b>${x.r.title}</b><small>DECK ${x.d} · ${STYLE_NAMES[x.r.style].toUpperCase()} · ${x.bpm} BPM · ${keyName(x.r.pc).toUpperCase()}</small></div></div>`).join('')
-  }
-  // a record leaving the box
-  const c = brain.carry
-  if (c.on && c.sleeve !== carried) {
-    carried = c.sleeve
-    pickup.innerHTML = `<img src="${asset(`art/sleeve-${c.sleeve}.png`)}" alt="" />`
-    pickup.classList.add('on')
-    pickupUntil = performance.now() + 3600
-  }
-  if (!c.on) carried = null
-  if (performance.now() > pickupUntil) pickup.classList.remove('on')
-  // for a screen reader: the larger events only
   const log = brain.state.log
-  if (log.length > spoken) {
-    liveRegion.textContent = log[log.length - 1].text
-    spoken = log.length
+  while (spoken < log.length) {
+    const l = log[spoken++]
+    $('[data-live]').textContent = l.text
+    if (l.kind === 'request') ink.narrate(said(l.text), { asked: true })
   }
 }
 
-// ── the loop: the world moves every frame and is drawn at thirty a second, as it was ───────────────
+// the first moments, and the room's own events, lettered as they happen
+const seen = { carry: false, needleA: 0, needleB: 0, cheer: -100, drop: 0, train: 0, startA: false, startB: false, sticks: -1 }
+function happenings() {
+  const c = brain.carry
+  if (c.on && !seen.carry) ink.sfx(pick(panelsWith('momo', 'top', 'deck', 'back', 'side').concat(page.panels.slice(0, 1))), 'shu', { size: 0.9 })
+  seen.carry = c.on
+  for (const d of ['A', 'B']) {
+    const n = brain.vis[d].needle
+    if (n && !seen['needle' + d]) ink.sfx(pick(panelsWith('deck', 'top').concat(page.panels.slice(-1))), 'poto', { size: 0.8 })
+    seen['needle' + d] = n
+    const playing = engine.decks[d].playing && ctx.currentTime >= engine.decks[d].startedAt
+    if (playing && !seen['start' + d]) {
+      // the first beat of a record: the page knows it
+      const p = anyPanel()
+      if (p) {
+        ink.sfx(p, 'don', { size: 1.3 })
+        p.fx.flash = reduced.matches ? 0 : 0.5
+      }
+      const cats = page.panels.filter((x) => x.cat != null)
+      if (cats.length) ink.sfx(pick(cats), 'piku', { size: 0.7 })
+    }
+    seen['start' + d] = playing
+  }
+  // a paw in the air: the bell on his collar rings
+  if (brain.state.cheerAt !== seen.cheer) {
+    seen.cheer = brain.state.cheerAt
+    puppet.ring()
+    sfx.bell(ctx.currentTime + 0.02)
+    const p = panelsWith('momo', 'face', 'front', 'low')[0]
+    if (p) ink.sfx(p, 'chirin', { size: 0.7, x: 0.75, y: 0.25 })
+  }
+  // the crowd on a drop; on the biggest drop of a record, fireworks far over the city
+  // (the plan knows of a drop a moment before the room hears it: wait for the section to arrive)
+  if (brain.state.drops !== seen.drop && env.section === 'drop') {
+    seen.drop = brain.state.drops
+    const p = panelsWith('crowd', 'cat')[0]
+    if (p) setTimeout(() => ink.sfx(p, 'waa', { size: 1 }), 400)
+    if (biggest(env)) {
+      stage.fireworks(reduced.matches ? 2 : 5)
+      const q = panelsWith('wide', 'moon', 'sky', 'city')[0] || page.panels[0]
+      if (q) {
+        ink.sfx(q, 'hyuu', { size: 0.7, x: 0.3, y: 0.15 })
+        setTimeout(() => ink.sfx(q, 'doon', { size: 1.1, x: 0.65, y: 0.2 }), 700)
+      }
+    }
+  }
+  // the glow sticks change colour together on a new section
+  if (env.sticks !== seen.sticks) {
+    if (seen.sticks >= 0 && Math.random() < 0.5) {
+      const p = panelsWith('crowd', 'wide', 'cat')[0]
+      if (p) ink.sfx(p, 'kirakira', { size: 0.7 })
+    }
+    seen.sticks = env.sticks
+  }
+  // the room: a train behind the stage, the stair door
+  while (stage.events.length) {
+    const e = stage.events.shift()
+    if (e.kind === 'train') {
+      const p = panelsWith('city', 'train', 'back', 'moon', 'wide')[0] || anyPanel()
+      if (p) setTimeout(() => ink.sfx(p, 'gatan', { size: 0.8, dark: true }), 2500)
+    }
+  }
+  if (started && Math.random() < 1 / (30 * 140)) {
+    stage.openDoor()
+    const p = panelsWith('wide', 'crowd')[0]
+    if (p) ink.sfx(p, 'gacha', { size: 0.7 })
+  }
+}
+
+// ── the margins: chapter, record, page ─────────────────────────────────────────────────────────
+const chapter = $('[data-chapter]')
+const track = $('[data-track]')
+const folio = $('[data-folio]')
+let shownHud = ''
+function hud() {
+  const rec = env.record
+  const key = `${brain.state.records}|${rec?.id}|${cut.page}|${env.deck}`
+  if (key === shownHud) return
+  shownHud = key
+  const n = Math.max(1, brain.state.records)
+  chapter.innerHTML = `第${n}話<small>p.${cut.page + 1}</small>`
+  if (rec) {
+    const k = engine.decks[env.deck]
+    track.innerHTML = `<img src="${asset(`art/sleeve-${rec.id}.jpg`)}" alt="" /><span>${rec.title}</span><i>${FAMILY[rec.family]} · ${Math.round(k.bpm)} BPM · DECK ${env.deck}</i>`
+  } else track.textContent = 'Momo is choosing a record…'
+  folio.textContent = cut.page + 1
+  renderRecords()
+}
+
+// ── the loop: the room moves every frame and is drawn at thirty a second, as it was ─────────────
 let last = performance.now()
 let odd = false
+let shownBleed = false
 function frame(t) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.1, (t - last) / 1000)
   last = t
-  if (!engine) return
+  if (!started) return
   prompt()
-  // if the sound is allowed but its clock is not moving, there is no sound device answering: say so
-  if (ctx.state === 'running' && ctx.currentTime < 0.05 && performance.now() - begunAt > 3500 && performance.now() > doingUntil) say('Waiting for a sound device to answer…', 4)
+  if (ctx.state === 'running' && ctx.currentTime < 0.05 && performance.now() - begunAt > 3500) ink.narrate('Waiting for a sound device to answer…', { seconds: 4 })
   sim(dt)
-  direct(ctx.currentTime)
+  stage.update(dt, { ...env, low: engine.mixer.bands().low })
+  direct()
+  letter()
+  happenings()
+  narrate()
+  ink.update()
+  // a picture running to the edge of the screen puts paper behind the lettering in the margins
+  const bleed = !!page.full
+  if (bleed !== shownBleed) html.classList.toggle('bleed', (shownBleed = bleed))
   odd = !odd
-  if (odd && !q.has('fps60')) return
-  const bands = engine.mixer.bands()
-  stage.render(q.has('fps60') ? dt : dt * 2, { ...env, low: bands.low })
-  hud(ctx.currentTime)
-  window.ready = true
+  if (odd) return
+  page.render(dt * 2)
+  hud()
 }
 requestAnimationFrame(frame)
+// one picture of the roof behind the cover, so that the turn shows a page and not paper
+stage.update(0.016, env)
 
-// ── asking him to turn something ────────────────────────────────────────────
+// ── touching the page ────────────────────────────────────────────────────────────────────────
+const LABEL = { trim: 'TRIM', hi: 'HI', mid: 'MID', low: 'LOW', filter: 'FILTER', fader: 'FADER', cue: 'CUE', pitch: 'PITCH', play: 'START / STOP' }
+const WHOLE = { xfader: 'CROSSFADER', master: 'MASTER', echo: 'ECHO', reverb: 'REVERB', fxsel: 'FX: A / BOTH / B' }
+const nameOf = (id) => WHOLE[id] || `${LABEL[id.split('.')[1]]} ${id[0]}`
 const tip = $('[data-tip]')
 let drag = null
 function pressPlay(id) {
@@ -277,21 +487,43 @@ function pressPlay(id) {
   const k = engine.decks[d]
   const m = hands.grab(id)
   m.onTouch = (now) => {
-    if (engine.decks.A.playing && engine.decks.B.playing) return say('Not now: two records are running')
+    if (engine.decks.A.playing && engine.decks.B.playing) return ink.narrate('Not now: two records are running.')
     if (k.playing) {
       k.stopAt(now + 0.03, 0.7)
       desk.set(id, 0)
-      say('You stop the record', 1.6)
+      ink.narrate('You stop the record!', { asked: true })
+      const p = anyPanel()
+      if (p) ink.sfx(p, 'kyu', { size: 1 })
     }
   }
   setTimeout(() => hands.user === m && hands.release(), 900)
 }
-const pointer = (e) => ({ x: e.clientX, y: e.clientY })
+const BREED_SIZE = { kitten: 0, short: 0.45, fold: 0.4, noodle: 0.5, floof: 0.6, chonk: 0.95 }
+function tapCat(p, i) {
+  const c = stage.crowd[i]
+  if (!c) return
+  c.jump = 1
+  const size = BREED_SIZE[c.node.userData.breed] ?? 0.5
+  sfx.meow({ size, mood: Math.random() < 0.3 ? 1 : 0 })
+  const at = stage.toScreen((c.head || c.node).getWorldPosition(v3), p.view.camera, p.box)
+  ink.balloon(p, at.x, at.y, pick(['Nya!', 'Meow!', 'Nyan!', 'Mrrp!', 'Mew!', 'ニャッ!']), { shout: Math.random() < 0.25 })
+  ink.sfx(p, size < 0.2 ? 'nyan' : 'nya', { size: 0.75, x: at.x > p.box.x + p.box.w / 2 ? 0.25 : 0.75 })
+}
+function tapMomo(p) {
+  sfx.meow({ size: 0.75, mood: 0.6 })
+  puppet.meow()
+  brain.cheer()
+  const at = stage.toScreen(momoAt(p) || v3.set(0, 2, 0), p.view.camera, p.box)
+  ink.balloon(p, at.x, at.y - p.box.h * 0.05, pick(['Nyaa~!', 'MEOW!', 'Nya nya!', 'Thank you!']), { shout: true })
+}
+const point = (e) => ({ x: e.clientX, y: e.clientY })
 canvas.addEventListener('pointerdown', (e) => {
-  if (!started || !engine) return
-  const p = pointer(e)
-  const id = stage.pick(p.x, p.y)
+  if (!started) return
+  const at = point(e)
+  const p = page.panelAt(at.x, at.y)
+  if (!p) return
   canvas.setPointerCapture(e.pointerId)
+  const id = stage.pick(at.x, at.y, p.view.camera, p.box)
   const c = id && stage.controls[id]
   if (c) {
     if (id.endsWith('.play')) return pressPlay(id)
@@ -305,62 +537,127 @@ canvas.addEventListener('pointerdown', (e) => {
     // a fader is dragged along itself as it lies on the screen; a knob, up or to the right for more
     let axis = null
     if (c.axis) {
-      const a = stage.toScreen(c.node.parent.localToWorld(c.home.clone()))
-      const b = stage.toScreen(c.node.parent.localToWorld(c.home.clone().addScaledVector(c.axis, c.travel)))
+      const a = stage.toScreen(c.node.parent.localToWorld(c.home.clone()), p.view.camera, p.box)
+      const b = stage.toScreen(c.node.parent.localToWorld(c.home.clone().addScaledVector(c.axis, c.travel)), p.view.camera, p.box)
       const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2
       if (len2 > 60) axis = { x: (b.x - a.x) / len2, y: (b.y - a.y) / len2 }
     }
-    drag = { id, p, v0: desk.value[id], axis, snap: c.kind === 'switch' }
+    drag = { id, at, v0: desk.value[id], axis, snap: c.kind === 'switch' }
     canvas.classList.add('held')
-  } else {
-    drag = { orbit: true, p, yaw: stage.cam.yaw, pitch: stage.cam.pitch }
-    canvas.classList.add('held') // the hand closes on the picture to turn it
+    return
   }
+  if (id && id.startsWith('cat:')) return tapCat(p, Number(id.slice(4)))
+  if (id === 'momo') return tapMomo(p)
+  drag = { orbit: true, panel: p, at, yaw: p.view.yaw, pitch: p.view.pitch, t: performance.now(), moved: 0 }
+  canvas.classList.add('held')
 })
 canvas.addEventListener('pointermove', (e) => {
-  const p = pointer(e)
+  const at = point(e)
   if (drag?.orbit) {
-    stage.orbit(drag.yaw - (p.x - drag.p.x) * 0.005, drag.pitch + (p.y - drag.p.y) * 0.004)
+    drag.moved = Math.max(drag.moved, Math.hypot(at.x - drag.at.x, at.y - drag.at.y))
+    drag.panel.view.orbit(drag.yaw - (at.x - drag.at.x) * 0.005, drag.pitch + (at.y - drag.at.y) * 0.004)
     return
   }
   if (drag) {
-    const dx = p.x - drag.p.x
-    const dy = p.y - drag.p.y
+    const dx = at.x - drag.at.x
+    const dy = at.y - drag.at.y
     let v = drag.v0 + (drag.axis ? dx * drag.axis.x + dy * drag.axis.y : (dx - dy) / 180)
     if (drag.snap) v = Math.round(v * 2) / 2
     hands.turn(v)
     return
   }
-  if (!started || !engine || e.pointerType === 'touch') return
-  const id = stage.pick(p.x, p.y)
+  if (!started || e.pointerType === 'touch') return
+  const p = page.panelAt(at.x, at.y)
+  const id = p && stage.pick(at.x, at.y, p.view.camera, p.box)
   canvas.classList.toggle('over', !!id)
   if (id && !id.endsWith('.platter')) {
-    tip.textContent = nameOf(id)
-    tip.style.transform = `translate(${Math.min(p.x + 14, innerWidth - 150)}px, ${p.y + 16}px)`
+    tip.textContent = id === 'momo' ? 'MOMO' : id.startsWith('cat:') ? 'A CAT' : nameOf(id)
+    tip.style.transform = `translate(${Math.min(at.x + 14, innerWidth - 150)}px, ${at.y + 16}px)`
     tip.classList.add('on')
   } else tip.classList.remove('on')
 })
-const drop = () => {
+const letGo = () => {
+  if (drag?.orbit && drag.moved < 8 && performance.now() - drag.t < 350 && mode === 'auto') {
+    // a tap on a panel: it fills the page until the next phrase; a tap on the filled page puts it back
+    if (page.current?.opts?.focused) {
+      cut.key = ''
+      cut.focusKey = null
+    } else if (page.panels.length > 1) {
+      page.focus(drag.panel)
+      ink.repage()
+      cut.focusKey = cut.key
+    }
+  }
   if (drag && !drag.orbit) hands.release()
   drag = null
   canvas.classList.remove('held')
 }
-canvas.addEventListener('pointerup', drop)
-canvas.addEventListener('pointercancel', drop)
+canvas.addEventListener('pointerup', letGo)
+canvas.addEventListener('pointercancel', letGo)
 canvas.addEventListener('pointerleave', () => tip.classList.remove('on'))
-canvas.addEventListener('wheel', (e) => {
-  e.preventDefault()
-  stage.dolly(stage.cam.zoom * (1 + e.deltaY * 0.0012))
-}, { passive: false })
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault()
+    const p = page.panelAt(e.clientX, e.clientY)
+    if (p) p.view.dolly(p.view.zoom * (1 + e.deltaY * 0.0012))
+  },
+  { passive: false },
+)
 
-// ── the browser's say in the matter ─────────────────────────────────────────
-// No page may make a sound until it has been touched, and a phone can take the sound away again (another
-// app, the lock screen, a call). So whenever the set is under way and the sound is not, the room goes dim
-// and there is one thing on screen to press; pressing anything at all brings the music back.
+// ── the record box ────────────────────────────────────────────────────────────────────────────
+const sheet = $('[data-records-sheet]')
+const list = $('[data-records-list]')
+const recordsButton = $('[data-records]')
+list.innerHTML = CRATE.map(
+  (r) => `<li><button data-id="${r.id}"><img src="${asset(`art/sleeve-${r.id}.jpg`)}" alt="" loading="lazy" /><span><b>${r.title}</b><small>${FAMILY[r.family]} · ${Math.round(r.bpm)} BPM</small></span><em></em></button></li>`,
+).join('')
+function renderRecords() {
+  if (sheet.hidden) return
+  const live = env.record
+  for (const b of list.querySelectorAll('button')) {
+    const r = CRATE.find((x) => x.id === b.dataset.id)
+    const em = b.querySelector('em')
+    const now = r === live
+    const next = brain.state.next === r || brain.state.requests[0] === r
+    em.textContent = now ? 'NOW' : next ? 'NEXT' : brain.state.requests.includes(r) ? 'ASKED' : ''
+    em.className = now ? 'now' : ''
+  }
+}
+function records(open) {
+  sheet.hidden = !open
+  recordsButton.setAttribute('aria-expanded', String(open))
+  if (open) {
+    shownHud = ''
+    renderRecords()
+    list.querySelector('button')?.focus({ preventScroll: true })
+  }
+}
+recordsButton.addEventListener('click', () => records(sheet.hidden))
+$('[data-records-close]').addEventListener('click', () => records(false))
+list.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-id]')
+  if (!b) return
+  const r = CRATE.find((x) => x.id === b.dataset.id)
+  const said = brain.request(r)
+  const text = said === 'playing' ? `"${r.title}" is playing now.` : said === 'after' ? `Requested: "${r.title}", after the next one.` : said === 'queued' ? `"${r.title}" is already coming up.` : `Requested: "${r.title}". He nods: next!`
+  ink.narrate(text, { asked: true, seconds: 3.6 })
+  fetchRecord(ctx, r).catch(() => {})
+  renderRecords()
+  if (said === 'next' && !brain.state.planned) {
+    const p = panelsWith('momo', 'face')[0]
+    if (p) ink.sfx(p, 'pikon', { size: 0.6 })
+  }
+  setTimeout(() => records(false), 450)
+})
+
+// ── the browser's say in the matter ───────────────────────────────────────────────────────────
+// No page may make a sound until it has been touched, and a phone can take the sound away again. Whenever the
+// set is under way and the sound is not, there is one thing on screen to press; pressing anything brings it back.
 const wake = $('[data-wake]')
 const wakeButton = $('[data-wake-button]')
-wakeButton.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap for sound' : 'Click for sound'
-const asleep = () => started && !!ctx && ctx.state !== 'running'
+wakeButton.textContent = coarse.matches ? 'Tap for sound' : 'Click for sound'
+const asleep = () => started && ctx.state !== 'running'
 let asleepSince = 0
 function rouse() {
   if (!asleep()) return
@@ -368,22 +665,21 @@ function rouse() {
   ctx.resume().catch(() => {})
 }
 for (const type of ['click', 'mousedown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(type, rouse, { capture: true, passive: true })
-// coming back to the page: try without being asked (some browsers allow it once a page has been touched)
 for (const type of ['pageshow', 'focus']) window.addEventListener(type, rouse)
 function prompt() {
-  // (not for the blink of an eye it takes the sound to start when it is allowed to)
   if (!asleep()) asleepSince = 0
   else if (!asleepSince) asleepSince = performance.now()
   const show = asleepSince > 0 && performance.now() - asleepSince > 500
   if (show !== wake.hidden) return
   wake.hidden = !show
+  page.dim = show ? 0.8 : 0
   if (show) wakeButton.focus({ preventScroll: true })
 }
 
-// ── mute, keys ────────────────────────────────────────────────────────────
+// ── mute, keys ──────────────────────────────────────────────────────────────────────────────
 function mute(on) {
   muted = on
-  if (engine) engine.mixer.out.gain.setTargetAtTime(on ? 0 : 0.9, ctx.currentTime, 0.03)
+  engine.mixer.out.gain.setTargetAtTime(on ? 0 : 0.9, ctx.currentTime, 0.03)
   $('[data-mute]').setAttribute('aria-pressed', String(on))
 }
 $('[data-mute]').addEventListener('click', () => mute(!muted))
@@ -393,12 +689,16 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') begin()
     return
   }
-  const cams = { 1: 'back', 2: 'front', 3: 'top', 4: 'side', 5: 'wide', a: 'auto' }
-  if (cams[e.key.toLowerCase()]) camera(cams[e.key.toLowerCase()])
-  else if (e.key.toLowerCase() === 'm') mute(!muted)
+  const k = e.key.toLowerCase()
+  const cams = { 1: 'front', 2: 'momo', 3: 'top', 4: 'crowd', 5: 'wide' }
+  if (cams[k]) setMode('full', cams[k])
+  else if (k === 'a') setMode('auto')
+  else if (k === 'f') setMode(mode === 'full' ? 'auto' : 'full')
+  else if (k === 'm') mute(!muted)
+  else if (k === 'r') records(sheet.hidden)
+  else if (k === 'escape') records(false)
 })
 document.addEventListener('visibilitychange', () => {
   last = performance.now()
   if (!document.hidden) rouse()
 })
-if (q.has('go')) begin() // (starts without being asked: where the browser will not have that, the prompt above appears)

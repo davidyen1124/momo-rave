@@ -53,7 +53,7 @@ function run(a) {
   return new Promise((resolve) => {
     // --image is variadic, so it goes after the "-" that means "prompt on stdin"
     const images = (a.refs || []).flatMap((ref) => ['-i', file(ref)])
-    const args = ['exec', '--skip-git-repo-check', '-c', 'model_reasoning_effort="low"', '-C', RAW, '--json', '-', ...images]
+    const args = ['exec', '-m', 'gpt-6.2-sol', '--skip-git-repo-check', '-c', 'model_reasoning_effort="low"', '-C', RAW, '--json', '-', ...images]
     const t0 = Date.now()
     const p = spawn('codex', args, { stdio: ['pipe', 'pipe', 'pipe'] })
     const out = fs.createWriteStream(path.join(LOG, a.name + '.jsonl'))

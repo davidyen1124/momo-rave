@@ -1,11 +1,12 @@
-// What DJ MONOLITH knows. It chooses the next record, and plans each mix the way the tutorials teach
-// it (docs/REFERENCES.md): the new record is let go sixteen bars before the change, on a phrase; eight
-// bars in the headphones; eight bars coming up with half its low taken out; the basses swapped on the
-// one; then the old record dissolved, out by the one, or thrown into an echo. Between mixes: a reverb in
-// the breakdown, a filter wound up through a build and let go on the drop, an arm in the air.
-// Everything here is a plan in bars. hands.js carries it out, one fingertip at a time.
+// What Momo knows. He chooses the next record (a visitor's pick first), and plans each mix the way the
+// tutorials teach it (docs/REFERENCES.md): the new record let go sixteen bars before the change, on a phrase;
+// eight bars in the headphones; eight bars coming up with half its low taken out; the basses swapped on the
+// one; then the old record dissolved, out by the one, or thrown into an echo. Records too far apart in tempo
+// to blend are echoed out and the next one dropped clean. Between mixes: a reverb in a breakdown, a filter
+// wound up through a build and let go on the drop, a paw in the air.
+// Everything here is a plan in bars, against the records' beat maps. hands.js carries it out, one paw at a time.
 import * as THREE from 'three'
-import { press, CRATE, STYLE_NAMES, keyName } from '../audio/records.js'
+import { CRATE, FAMILY, fetchRecord, release } from '../audio/tracks.js'
 
 const BAR = 16 // sixteenths
 
@@ -17,12 +18,12 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
 
   const vis = { A: { loaded: false, sleeve: null, needle: 0 }, B: { loaded: false, sleeve: null, needle: 0 } }
   const carry = { on: false, hand: 'l', sleeve: null }
-  const state = { live: null, mixing: null, started: false, log: [], history: [], dropAt: -100, gaze: 'desk', tilt: 0, records: 0, pump: null, style: '' }
+  const state = { live: null, mixing: null, next: null, planned: false, requests: [], started: false, log: [], history: [], dropAt: -100, drops: 0, gaze: 'desk', tilt: 0, records: 0, style: '', cheerAt: -100 }
   const timers = []
   const other = (d) => (d === 'A' ? 'B' : 'A')
   const handFor = (d) => (d === 'A' ? 'l' : 'r') // deck A is on the DJ's left
-  const say = (text) => {
-    state.log.push({ text, at: engine.ctx.currentTime })
+  const say = (text, kind = 'plan') => {
+    state.log.push({ text, kind, at: engine.ctx.currentTime })
     if (state.log.length > 200) state.log.shift()
   }
 
@@ -35,16 +36,15 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     label: (d) => () => stage.deckPoint(d, 'label', v),
     rim: (d) => () => stage.deckPoint(d, 'rim', v),
     needle: (d) => () => stage.deckPoint(d, 'needle', v),
-    cup: (s) => () => puppet.onBody(s === 'l' ? 0.84 : -0.84, 1.5, 0.02, v),
+    cup: (s) => () => puppet.cup(s, v),
     air: (s) => () => {
       const beat = decks[state.live]?.posAt(engine.ctx.currentTime) / 4 || 0
-      return puppet.onBody((s === 'l' ? 1 : -1) * 0.72, 2.42 + Math.exp(-(beat % 1) * 4) * 0.2, 0.3, v)
+      return puppet.air(s, Math.exp(-(beat % 1) * 4) * 0.12, v)
     },
-    belly: (s) => () => puppet.onBody((s === 'l' ? 1 : -1) * 0.15, 0.98, 0.72, v),
   }
 
   // ── a plan is written against a clock: a deck, whose position in sixteenths is the time ──────────
-  const wall = { t0: 0, stepDur: 0.1, playing: true, posAt: (t) => (t - wall.t0) * 10, timeOf: (s) => wall.t0 + s / 10 }
+  const wall = { t0: 0, stepDur: 1 / 16, playing: true, posAt: (t) => (t - wall.t0) * 16, timeOf: (s) => wall.t0 + s / 16 }
   function on(clock, shift = 0) {
     const S = (s) => s - shift
     return {
@@ -56,26 +56,36 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
   }
 
   // ── records ──────────────────────────────────────────────────────────────
+  const blends = (a, b) => Math.abs(a.bpm / b.bpm - 1) <= 0.062
   function nextRecord(cur) {
-    const recent = state.history.slice(-5)
-    const pool = CRATE.filter((r) => !recent.includes(r.id))
-    if (!cur) return press(pick(pool.filter((r) => r.bpm <= 127)).id, pick([9, 7, 5, 2, 0]), (rand() * 1e6) | 0)
-    const tempo = cur.bpm
-    const near = pool.filter((r) => Math.abs(r.bpm / tempo - 1) <= 0.062)
-    let def
-    // mostly the next record is one that can be blended, a little faster if anything; now and then, a jump
-    if (near.length && rand() > 0.14) {
-      const w = near.map((r) => Math.exp(-Math.abs(r.bpm - tempo - 2) / 3))
-      let x = rand() * w.reduce((a, b) => a + b, 0)
-      def = near.find((r, i) => (x -= w[i]) <= 0) || near[0]
-    } else {
-      const far = pool.filter((r) => !near.includes(r))
-      def = far.length ? pick(far) : pick(pool)
+    // what a visitor asked for comes first
+    while (state.requests.length) {
+      const r = state.requests.shift()
+      if (r !== cur) return r
     }
-    const blend = Math.abs(def.bpm / tempo - 1) <= 0.062
-    // a record that will be blended is pressed in a key that sits with the one playing
-    const pc = cur.pc + (blend ? pick([0, 0, 7, 5]) : pick([0, 2, 5, 7, 10]))
-    return press(def.id, pc, (rand() * 1e6) | 0)
+    const recent = state.history.slice(-Math.min(5, CRATE.length - 2))
+    let pool = CRATE.filter((r) => r !== cur && !recent.includes(r.id))
+    if (!pool.length) pool = CRATE.filter((r) => r !== cur)
+    if (!pool.length) return cur
+    // the night starts slow
+    if (!cur) {
+      const slow = pool.filter((r) => r.bpm < 130)
+      return pick(slow.length ? slow : pool)
+    }
+    const near = pool.filter((r) => blends(r, cur))
+    // mostly a record that can be blended, a little faster if anything; now and then a jump, and the jump is
+    // mostly up a gear: city pop, anisong, para para, J-core, then back down to the start of the night
+    if (near.length && rand() > 0.2) {
+      const w = near.map((r) => Math.exp(-Math.abs(r.bpm - cur.bpm - 2) / 3))
+      let x = rand() * w.reduce((a, b) => a + b, 0)
+      return near.find((r, i) => (x -= w[i]) <= 0) || near[0]
+    }
+    const far = pool.filter((r) => !near.includes(r))
+    if (!far.length) return pick(pool)
+    const up = far.filter((r) => r.bpm > cur.bpm).sort((a, b) => a.bpm - b.bpm)
+    if (up.length && rand() < 0.8) return pick(up.filter((r) => r.bpm - up[0].bpm < 4))
+    if (!up.length) return pick(far.filter((r) => r.bpm < 130).concat(far).slice(0, 3))
+    return pick(far)
   }
 
   // carry a record from the box to a deck: a hand to the box, across (changing hands for the far deck), down
@@ -150,58 +160,89 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     const rec = k.record
     const p = on(k)
     const free = other(d)
-    const br = rec.sections.find((s) => s.name === 'break')
-    const b0 = br.start * BAR
-    const b1 = br.end * BAR
     const now = k.posAt(engine.ctx.currentTime)
     // back to the speed the record was cut at, slowly enough that nobody notices
-    if (Math.abs(k.pitch) > 0.001 && now < b0 - 200) p.lane(`${d}.pitch`, now + 40, now + 180, 0.5, { tag: `eases deck ${d} back to zero`, linear: true })
-    if (now < b0 - 40) {
-      const trick = pick(['echo', 'dip', 'none'])
-      if (trick === 'echo') {
-        p.lane('echo', b0 - 6, b0 - 2, 0.55, { tag: 'throws the last beat into the echo', pri: 3 })
-        p.lane('echo', b0 + 10, b0 + 18, 0, {})
-      } else if (trick === 'dip') {
-        p.lane(`${d}.filter`, b0 - 34, b0 - 4, 0.24, { tag: 'closes the filter down' })
-        p.lane(`${d}.filter`, b0 - 2, b0, 0.5, { tag: 'and opens it on the one', pri: 3 })
+    if (Math.abs(k.pitch) > 0.001) p.lane(`${d}.pitch`, now + 40, now + 180, 0.5, { tag: `eases deck ${d} back to zero`, linear: true })
+    const end = rec.cue.outro * BAR - 16 * BAR // the mix takes over after this
+    let busyTill = now + 24
+    rec.sections.forEach((sec, i) => {
+      const s0 = sec.start * BAR
+      if (sec.name !== 'drop' || s0 < now + 2) return
+      // every drop: the room knows (the flash, the cats); whether he plays with it is up to him
+      p.at(s0, (t) => {
+        state.dropAt = t
+        state.drops++
+      })
+      if (s0 > end) return
+      const prev = rec.sections[i - 1]
+      if (!prev || prev.name === 'drop') return
+      const p0 = prev.start * BAR
+      const len = s0 - p0
+      const from = Math.max(p0, busyTill)
+      if (prev.name === 'break' && len >= 64 && rand() < 0.6) {
+        p.lane('reverb', from + 8, from + Math.min(48, len / 2), 0.42, { tag: 'opens the reverb in the breakdown' })
+        p.lane('reverb', s0 - 30, s0 - 8, 0, { tag: 'dries it up before the drop' })
       }
-    }
-    if (now < b0) {
-      const len = b1 - b0
-      if (rand() < 0.75) {
-        p.lane('reverb', b0 + 8, b0 + Math.min(48, len / 2), 0.42, { tag: 'opens the reverb in the breakdown' })
-        p.lane('reverb', b1 - 30, b1 - 8, 0, { tag: 'dries it up before the drop' })
+      if ((prev.name === 'build' || prev.name === 'break') && len >= 48 && rand() < 0.75) {
+        p.lane(`${d}.filter`, Math.max(from, s0 - 64), s0 - 3, 0.75, { tag: 'winds the filter up through the build' })
+        p.lane(`${d}.filter`, s0 - 2, s0, 0.5, { tag: 'lets it go on the drop', pri: 3 })
+      } else if (rand() < 0.4 && len >= 32) {
+        p.lane('echo', s0 - 6, s0 - 2, 0.55, { tag: 'throws the last beat into the echo', pri: 3 })
+        p.lane('echo', s0 + 10, s0 + 18, 0, {})
       }
-      if (rand() < 0.8) {
-        p.lane(`${d}.filter`, b1 - Math.min(64, len - 8), b1 - 3, 0.75, { tag: 'winds the filter up through the build' })
-        p.lane(`${d}.filter`, b1 - 2, b1, 0.5, { tag: 'lets it go on the drop', pri: 3 })
+      // a beat or two after the drop, a paw goes up; the other stays on the desk
+      if (rand() < 0.85) {
+        const h = handFor(free)
+        p.at(s0 + 5, () => (state.gaze = 'room'))
+        p.pose(h, s0 + 6, s0 + 62, at.air(h), { flat: -1, tag: 'one paw in the air', speed: 16, onTouch: (t) => (state.cheerAt = t) })
+        p.at(s0 + 64, () => (state.gaze = 'desk'))
       }
-      // a beat or two after the drop, an arm goes up; the other hand stays on the desk
-      const h = handFor(free)
-      p.at(b1, (t) => (state.dropAt = t))
-      p.at(b1 + 5, () => (state.gaze = 'room'))
-      p.pose(h, b1 + 6, b1 + 62, at.air(h), { flat: -1, tag: 'one arm in the air', speed: 16 })
-      p.at(b1 + 64, () => (state.gaze = 'desk'))
-    }
+      busyTill = s0 + 64
+    })
+    // and the next record: chosen (and fetched) a little before the mix has to start
+    const planAt = Math.max(now + 8, end - 240)
+    p.at(planAt, () => plan(d))
+  }
+
+  // choose what comes next, fetch it, and plan the mix once it is in his paw
+  function plan(pd) {
+    if (state.planned) return
+    state.planned = true
+    const rec = nextRecord(decks[pd].record)
+    state.next = rec
+    release([decks.A.record, decks.B.record, rec])
+    fetchRecord(engine.ctx, rec)
+      .then(() => {
+        if (state.live !== pd || !decks[pd].playing) return (state.planned = false)
+        mix(pd, rec)
+      })
+      .catch(() => {
+        // not to be had (the network): try another in a moment; the record playing goes round its last bars meanwhile
+        state.planned = false
+        state.next = null
+        setTimeout(() => state.live === pd && plan(pd), 3000)
+      })
   }
 
   // ── the mix: P is playing, N is next ───────────────────────────────────────
-  function mix(pd) {
+  function mix(pd, rec) {
     const nd = other(pd)
     const P = decks[pd]
-    const rec = nextRecord(P.record)
-    const T = P.record.cue.outro * BAR // the change: beat one of the outgoing record's last section
-    const blend = Math.abs(rec.bpm / P.record.bpm - 1) <= 0.062
+    const blend = blends(rec, P.record)
     const style = !blend ? 'cut' : pick(['long', 'long', 'quick', 'echo'])
+    // the change: beat one of the outgoing record's outro, or a later phrase if that has gone by (the record
+    // goes round its last eight bars meanwhile)
+    let T = P.record.cue.outro * BAR
+    const pos = P.posAt(engine.ctx.currentTime)
+    while ((blend ? T - 16 * BAR : T) - 184 < pos) T += 8 * BAR
     const p = on(P)
     const nh = handFor(nd)
     const ph = handFor(pd)
     const S = blend ? T - 16 * BAR : T // where the new record is let go, in the old record's sixteenths
     const n = on(decks[nd], S) // the same plan, on the new record's clock, for everything after it has started
-    state.next = rec
     p.at(S - 180, () => {
-      state.mixing = { from: pd, to: nd, style, rec }
-      say(`next: "${rec.title}" (${STYLE_NAMES[rec.style]}, ${rec.bpm} bpm, ${keyName(rec.pc)}) — ${style === 'cut' ? 'too far to blend: echo out and drop it' : style === 'long' ? 'a long blend' : style === 'quick' ? 'out by the one' : 'an echo out'}`)
+      state.mixing = { from: pd, to: nd, style, rec, S, T }
+      say(`next: "${rec.title}" (${FAMILY[rec.family]}, ${Math.round(rec.bpm)} bpm) — ${style === 'cut' ? 'too far to blend: echo out and drop it' : style === 'long' ? 'a long blend' : style === 'quick' ? 'out by the one' : 'an echo out'}`)
     })
     fetch(p, nd, rec, S - 176)
     if (rec.trim) p.lane(`${nd}.trim`, S - 132, S - 127, 0.5 + rec.trim / 24, { tag: rec.trim > 0 ? `turns ${nd}'s trim up: a quiet pressing` : `backs ${nd}'s trim off: a loud pressing` })
@@ -211,7 +252,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
       p.lane(`${nd}.mid`, S - 108, S - 104, 0.43, { tag: `trims ${nd}'s mid` })
       p.lane(`${nd}.hi`, S - 98, S - 94, 0.43, { tag: `and its top` })
       p.lane(`${nd}.cue`, S - 88, S - 86, 1, { tag: `cues ${nd} in the headphones`, pri: 3 })
-      p.lane(`${nd}.pitch`, S - 80, S - 62, matchPitch(pd, nd), { tag: `matches deck ${nd} to ${Math.round(P.record.bpm)}` })
+      p.lane(`${nd}.pitch`, S - 80, S - 62, matchPitch(pd, nd), { tag: `matches deck ${nd} to ${Math.round(P.bpm)}` })
       // one hand on the record, the other on a headphone cup, listening for the one
       p.pose(ph, S - 56, S + 92, at.cup(ph), { flat: 0, tag: 'one ear in the headphones' })
       p.at(S - 54, () => (state.tilt = ph === 'l' ? 1 : -1))
@@ -220,7 +261,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
         desk.set(`${nd}.pitch`, matchPitch(pd, nd)()) // by the time he lets go it is matched, whatever happened on the way
         decks[nd].startAt(time, 0)
         timers.push({ clock: wall, s: wall.posAt(time), fn: () => desk.set(`${nd}.play`, 1) })
-        say(`lets go of "${rec.title}" on the phrase`)
+        say(`lets go of "${rec.title}" on the phrase`, 'start')
       })
       // eight bars of checking it against the other: a finger on the rim, now and then
       for (const s of [24, 56, 88]) n.pose(nh, S + s, S + s + 5, at.rim(nd), { tag: 'a finger on the rim', grace: 1 })
@@ -265,7 +306,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
       p.ahead(S, (time) => {
         decks[nd].startAt(time, 0)
         timers.push({ clock: wall, s: wall.posAt(time), fn: () => desk.set(`${nd}.play`, 1) })
-        say(`drops "${rec.title}"`)
+        say(`drops "${rec.title}"`, 'start')
       })
       n.lane(`${pd}.fader`, T, T + 2, 0, { tag: `shuts ${pd}: the echo carries on alone`, pri: 3, lead: 1.2 })
       n.lane('echo', T + 48, T + 64, 0, { tag: 'lets the echo die' })
@@ -281,34 +322,37 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     n.pose(ph, out - 4, out + 1, () => stage.controlPoint(`${pd}.play`, v), { flat: 0, pri: 2, tag: `stops deck ${pd}` })
     n.at(out + 2, () => {
       hands.clear((m) => m.clock !== P) // anything still waiting on the old record's clock will wait for ever
+      for (let i = timers.length - 1; i >= 0; i--) if (timers[i].clock === P) timers.splice(i, 1)
       state.live = nd
       state.mixing = null
+      state.next = null
+      state.planned = false
       state.history.push(rec.id)
       state.records++
       state.style = style
       clear(on(decks[nd]), pd, decks[nd].posAt(engine.ctx.currentTime) + 4)
       solo(nd)
-      mix(nd)
     })
   }
 
   // ── the first record ───────────────────────────────────────────────────────
-  // `bar`: begin the first record part-way through (for looking at a mix without waiting two minutes for it)
-  function start(bar = 0) {
+  // chosen before anything else, so that it can be fetched while the cover is up
+  const first = nextRecord(null)
+  function start() {
     const now = engine.ctx.currentTime
     wall.t0 = now
     state.started = true
     // where everything on the desk is now is where it belongs, until a plan says otherwise
     for (const id in desk.value) if (!id.endsWith('.play')) hands.expect[id] ??= desk.value[id]
-    const rec = nextRecord(null)
+    const rec = first
     const p = on(wall)
-    say(`first record: "${rec.title}" (${STYLE_NAMES[rec.style]}, ${rec.bpm} bpm)`)
-    const t = fetch(p, 'A', rec, 4)
-    if (rec.trim) p.lane('A.trim', t - 20, t - 14, 0.5 + rec.trim / 24, { hand: 'r' })
+    say(`first record: "${rec.title}" (${FAMILY[rec.family]}, ${Math.round(rec.bpm)} bpm)`)
+    const t = fetch(p, 'A', rec, 2)
     p.lane('A.fader', t - 12, t - 2, 1, { tag: 'opens channel A', hand: 'r' })
     p.pose('l', t, t + 9, at.edge('A'), { pri: 3, tag: 'holds it on the first beat' })
     p.ahead(t + 8, (time) => {
-      decks.A.startAt(time, bar)
+      decks.A.startAt(time, 0)
+      say(`lets go of "${rec.title}"`, 'start')
       timers.push({
         clock: wall,
         s: wall.posAt(time),
@@ -318,10 +362,28 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
           state.history.push(rec.id)
           state.records = 1
           solo('A')
-          mix('A')
         },
       })
     })
+  }
+
+  // a visitor's pick from the box: it is the next record, unless the next one is already in his paw
+  function request(rec) {
+    if (state.requests.includes(rec) || state.next === rec) return 'queued'
+    const live = state.live && decks[state.live].record
+    if (live === rec) return 'playing'
+    state.requests.push(rec)
+    say(`by request: "${rec.title}"`, 'request')
+    return state.planned ? 'after' : 'next'
+  }
+  // Momo throws a paw up (a visitor tapped him): whichever hand is free
+  function cheer() {
+    const now = engine.ctx.currentTime
+    const h = !hands.busy('r') ? 'r' : !hands.busy('l') ? 'l' : null
+    if (!h || now - state.cheerAt < 1.5) return false
+    const s = wall.posAt(now)
+    hands.add({ clock: wall, hand: h, s0: s + 2, s1: s + 22, point: at.air(h), flat: -1, pri: 1, grace: 2, speed: 18, onTouch: (t) => (state.cheerAt = t) })
+    return true
   }
 
   // put back anything that has been left where it should not be (a visitor's doing, or a job that ran out of time)
@@ -384,21 +446,53 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
 
   return {
     start,
+    first,
+    request,
+    cheer,
     update,
     state,
     vis,
     carry,
-    // what the room should be doing: position in beats, how full the record is, time since the last drop
+    // what the room should be doing: position in beats, how full the music is, the section, time since the last drop
     env(now) {
       const d = state.live
-      if (!d || !decks[d].record) return { beat: now * 2, energy: 0.25, drop: null }
+      if (!d || !decks[d].record) return { beat: now * 2, bar: 0, energy: 0.2, section: 'intro', phrase: -1, drop: null, sticks: 0, gaze: state.gaze, tilt: state.tilt }
       const k = decks[d]
+      const rec = k.record
       const pos = k.posAt(now)
-      let energy = k.record.sectionAt(Math.floor(pos / BAR)).energy
+      const bar = Math.floor(pos / BAR)
+      const sec = rec.sectionAt(bar)
+      const e = rec.energy
+      let energy = e ? e[Math.max(0, Math.min(e.length - 1, bar))] : sec.energy
       const m = state.mixing
-      if (m && decks[m.to].playing && decks[m.to].record) energy = Math.max(energy * (0.4 + 0.6 * engine.presence(m.from)), decks[m.to].record.sectionAt(Math.floor(decks[m.to].posAt(now) / BAR)).energy * engine.presence(m.to))
+      let blending = false
+      if (m && decks[m.to].playing && decks[m.to].record) {
+        const pn = engine.presence(m.to)
+        const pp = engine.presence(m.from)
+        blending = pn > 0.15 && pp > 0.15
+        const nk = decks[m.to]
+        const nb = Math.floor(nk.posAt(now) / BAR)
+        const ne = nk.record.energy ? nk.record.energy[Math.max(0, Math.min(nk.record.energy.length - 1, nb))] : nk.record.sectionAt(nb).energy
+        energy = Math.max(energy * (0.4 + 0.6 * pp), ne * pn)
+      }
       if (!k.playing) energy = 0.15
-      return { beat: pos / 4, energy, drop: now - state.dropAt, gaze: state.gaze, tilt: state.tilt }
+      const index = rec.sections.indexOf(sec)
+      return {
+        beat: pos / 4,
+        bar,
+        energy,
+        section: sec.name,
+        blending,
+        phrase: state.records * 1000 + Math.floor(bar / 8),
+        sectionId: state.records * 100 + index,
+        sticks: (state.records * 3 + index) % 6,
+        parapara: !!rec.parapara && (sec.name === 'drop' || sec.name === 'verse'),
+        drop: now - state.dropAt,
+        gaze: state.gaze,
+        tilt: state.tilt,
+        record: rec,
+        deck: d,
+      }
     },
   }
 }

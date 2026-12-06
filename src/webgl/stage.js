@@ -1,15 +1,15 @@
-// The picture: loads the Blender-built tomb and draws it the way a 1996 console would (few lines,
-// vertex lighting, vertices snapped to whole pixels, textures stretched flat across each triangle,
-// fifteen-bit colour with an ordered dither, darkness a few blocks away). It also owns every moving
-// part of the model: the knobs and faders, the platters and tonearms, the meters, the fire, the
-// woofers, the crowd. It decides nothing; it is told where things are and draws them there.
+// The rooftop, drawn the way a 1996 console would draw it (few lines, vertex lighting, vertices snapped to
+// whole pixels, textures stretched flat across each triangle, fifteen-bit colour with an ordered dither,
+// darkness a little way off). It owns every moving part of the model: the knobs and faders, the platters and
+// tonearms, the meters, the cats, the fans, the bulbs, the train. It decides nothing: it is told where things
+// are and how the music is going, and it can be photographed through any number of cameras a frame (one per
+// manga panel: src/webgl/page.js), each into its own small picture.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ATLAS from './atlas.json'
 import { asset } from '../asset.js'
 
-const LINES = 360 // the picture is this many pixels tall, whatever the screen
-const NL = 6 // lights that move: two fires, two coloured washes, the crystal, a flash
+const NL = 6 // lights that move: two washes, the bulbs, the neon, the ball, a flash
 const SHEET = ['env', 'prop', 'cutout', 'glow']
 
 const BAYER = /* glsl */ `
@@ -106,53 +106,33 @@ const beamFragment = /* glsl */ `
     gl_FragColor = vec4(c, 1.0);
   }`
 
-// Each camera: where it stands, what it looks at, and how far it may be dragged round (yaw), tipped
-// (pitch) and moved in or out (zoom) before something would come between it and the booth. The limits
-// are not guesses: scripts/check.mjs looks along every camera at every corner of its range and fails
-// if a column, a loudspeaker, a brazier, a crate or the crowd hides any part of the DJ or the desk.
-const SHOTS = {
-  // over the shoulder, the way the game always followed its raider: the desk is in plain view
-  back: {
-    pos: [2.9, 3.5, -0.3], look: [-0.25, 1.0, 1.2], fov: 46, span: 3.4, yaw: [-0.35, 0.45], pitch: [-0.22, 0.2], zoom: [0.75, 1.3],
-    tall: { pos: [0.7, 5.4, -2.3], look: [0, 1.1, 0.75], span: 3.0, yaw: [-0.3, 0.3], pitch: [-0.1, 0.12], zoom: [0.8, 1.2] }, // steeply, from above his head: the desk shows over it
-  },
-  // the camera every streamed set has: in front and a little above, wide enough for both decks
-  front: { pos: [0, 2.5, 6.6], look: [0, 1.42, 0.4], fov: 35, span: 4.6, yaw: [-0.6, 0.6], pitch: [-0.08, 0.2], zoom: [0.8, 1.25] },
-  // straight down on the gear, the DJ's left on the left
-  top: {
-    pos: [0, 3.55, 0.99], look: [0, 1.1, 0.99], fov: 37, up: [0, 0, 1], span: 2.5, yaw: [-0.3, 0.3], pitch: [-0.3, 0.3], zoom: [0.75, 1.4],
-    tall: { pos: [0, 5.1, 0.8], look: [0, 1.1, 0.8], span: 2.75, zoom: [0.8, 1.3] },
-  },
-  // low, along the line of the decks, hands crossing the frame
-  side: {
-    pos: [3.0, 1.75, 2.15], look: [-0.2, 1.28, 0.72], fov: 31, span: 3.2, yaw: [-0.5, 0.4], pitch: [-0.08, 0.3], zoom: [0.8, 1.2],
-    tall: { pos: [3.3, 2.1, 3.3], look: [0.05, 1.3, 0.45], span: 3.5, yaw: [-0.4, 0.3], pitch: [-0.08, 0.25], zoom: [0.85, 1.15] },
-  },
-  // from the door: the whole chamber
-  wide: { pos: [-2.7, 2.9, 9.1], look: [0.2, 1.8, 0], fov: 46, span: 9, yaw: [-0.2, 0.75], pitch: [-0.05, 0.15], zoom: [0.75, 1.1] },
-}
-// On a window taller than it is wide (a phone held upright) three of them stand somewhere else, so that
-// he and the whole desk are still in the picture: `tall` says where.
+// glow-stick colours, a pair per section of a track (fans switch penlights together, on the change)
+export const STICKS = [
+  [0xff3d9a, 0x36e0e0],
+  [0xffe14a, 0xff6a2a],
+  [0x7dff6a, 0x36e0e0],
+  [0xc070ff, 0xff3d9a],
+  [0xffffff, 0x4f8bff],
+  [0xff6a2a, 0xffe14a],
+]
+const WASH = [0x2fd0c0, 0xff3d9a, 0xf2b33a, 0x4f7bff, 0xc94bff, 0x49e06a]
 
-export async function createStage(canvas, { onProgress = () => {}, model = asset('models/tomb.glb') } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false })
-  const FOG = new THREE.Color(0.028, 0.02, 0.04)
-  renderer.setClearColor(FOG, 1)
+export async function createStage(renderer, { onProgress = () => {}, model = asset('models/rave.glb') } = {}) {
+  const FOG = new THREE.Color(0.03, 0.035, 0.075)
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 60)
 
   const shared = {
     uGrid: { value: new THREE.Vector2(320, 240) },
-    uAmbient: { value: new THREE.Vector3(0.34, 0.31, 0.38) },
-    uKey: { value: new THREE.Vector3(0.3, 0.8, 0.5).normalize() },
-    uKeyCol: { value: new THREE.Vector3(0.5, 0.45, 0.4) },
-    uFill: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() },
-    uFillCol: { value: new THREE.Vector3(0.26, 0.24, 0.34) },
+    uAmbient: { value: new THREE.Vector3(0.3, 0.32, 0.42) },
+    uKey: { value: new THREE.Vector3(0.35, 0.75, -0.55).normalize() }, // the moon, behind him to his left
+    uKeyCol: { value: new THREE.Vector3(0.36, 0.42, 0.62) },
+    uFill: { value: new THREE.Vector3(0.2, 0.5, 0.85).normalize() }, // the bulbs over the crowd
+    uFillCol: { value: new THREE.Vector3(0.42, 0.34, 0.26) },
     uLightPos: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
     uLightCol: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
     uLightRange: { value: new Array(NL).fill(1) },
-    uFogNear: { value: 9 },
-    uFogFar: { value: 26 },
+    uFogNear: { value: 16 },
+    uFogFar: { value: 80 },
     uFogCol: { value: new THREE.Vector3(FOG.r, FOG.g, FOG.b) },
     uExposure: { value: 1 },
   }
@@ -160,7 +140,7 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
 
   // ── materials: one per kind of surface, all sharing the uniforms above ──────
   const maps = {}
-  function material(name, { tint = [1, 1, 1], key = name } = {}) {
+  function material(name, { tint = [1, 1, 1], key = name, fogged } = {}) {
     const mode = name === 'env' ? 1 : name === 'cutout' || name === 'glow' ? 2 : 0
     const m = new THREE.ShaderMaterial({
       vertexShader,
@@ -168,11 +148,11 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
       vertexColors: true,
       uniforms: {
         ...shared,
-        map: { value: maps[SHEET.includes(name) ? 'sheet' : name] },
+        map: { value: maps[SHEET.includes(name) ? 'sheet' : name] || maps.sheet },
         uMode: { value: mode },
         uAffine: { value: name === 'env' ? 0.6 : mode === 2 ? 0 : 1 },
         uAlphaTest: { value: name === 'cutout' ? 0.5 : 0 },
-        uFogged: { value: mode === 2 ? 0.5 : 1 },
+        uFogged: { value: fogged ?? (mode === 2 ? 0.5 : 1) },
         uTint: { value: new THREE.Vector3(...tint) },
       },
     })
@@ -204,17 +184,17 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     if (o.isMesh) {
       const n = o.material.name
       o.material = materials[n] || (materials[n] = material(n))
-      o.frustumCulled = false
     }
   })
   scene.updateMatrixWorld(true)
-  // give one mesh its own copy of its material, so it can be brightened or dimmed alone
-  const own = (mesh, tint = [1, 1, 1]) => (mesh.material = material(SHEET.includes(mesh.material.name) ? mesh.material.name : mesh.material.name, { tint }))
+  const own = (mesh, tint = [1, 1, 1], o = {}) => (mesh.material = material(mesh.material.name, { tint, ...o }))
   const tintOf = (mesh) => mesh.material.uniforms.uTint.value
+  // the sky and the moon are not in the fog
+  for (const n of ['sky', 'moon']) nodes[n]?.traverse((m) => m.isMesh && own(m, [1, 1, 1], { fogged: 0 }))
 
   // ── pictures on the sheet: a mesh that shows one can be made to show another ──
   function rect(name) {
-    const a = ATLAS.labels[name]
+    const a = ATLAS.labels[name] || ATLAS.labels.white || { x: 0, y: 0, w: 1, h: 1 }
     const e = 0.06
     return { u0: (a.x + e) / ATLAS.w, u1: (a.x + a.w - e) / ATLAS.w, v0: 1 - (a.y + a.h - e) / ATLAS.h, v1: 1 - (a.y + e) / ATLAS.h }
   }
@@ -229,12 +209,16 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     }
     return {
       show(name, sub = [0, 0, 1, 1]) {
+        // a second version of a record without a sleeve of its own wears its first version's
+        if (!ATLAS.labels[name]) name = Object.keys(ATLAS.labels).filter((k) => name.startsWith(k + '-')).sort((a, b) => b.length - a.length)[0] || 'sleeve_blank'
+        if (!ATLAS.labels[name]) return
         const t = rect(name)
         for (let i = 0; i < uv.count; i++) uv.setXY(i, t.u0 + (t.u1 - t.u0) * (sub[0] + rel[i * 2] * (sub[2] - sub[0])), t.v0 + (t.v1 - t.v0) * (sub[1] + rel[i * 2 + 1] * (sub[3] - sub[1])))
         uv.needsUpdate = true
       },
     }
   }
+  const firstLabel = Object.keys(ATLAS.labels).find((k) => k.startsWith('sleeve_')) || 'white'
 
   // ── the desk ───────────────────────────────────────────────────────────
   const controls = {}
@@ -247,7 +231,6 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
       o.traverse((m) => {
         if (m.isMesh && m.material.name === 'glow') c.lamp = tintOf(Object.assign(m, { material: own(m) }))
       })
-      // the start button's lamp is a small part of it; the cue button is all lamp
       if (!c.lamp && o.isMesh && o.material.name === 'glow') c.lamp = tintOf(Object.assign(o, { material: own(o) }))
     }
     controls[id] = c
@@ -257,7 +240,7 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     if (!c) return
     c.value = v
     if (c.kind === 'knob') c.node.rotation.y = -(v - 0.5) * 1.5 * Math.PI
-    else if (c.kind === 'fader' || c.kind === 'switch') c.node.position.copy(c.home).addScaledVector(c.axis, c.travel * v)
+    else if (c.kind === 'fader' || c.kind === 'switch' || c.kind === 'xfader') c.node.position.copy(c.home).addScaledVector(c.axis, c.travel * v)
     else if (c.kind === 'button') {
       c.node.position.y = c.home.y - 0.007 * pressed
       if (c.lamp) c.lamp.setScalar(v > 0.5 ? 3.4 : 0.8)
@@ -295,7 +278,6 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
       for (let k = 0; k < m.n; k++) {
         const col = LAMP(k, m.n)
         const b = k < lit ? 1 : 0.1
-        // (the shader takes these as linear and brings them back to display values)
         for (let v = 0; v < 4; v++) m.attr.setXYZ((c * m.n + k) * 4 + v, (col[0] * b) ** 2.2, (col[1] * b) ** 2.2, (col[2] * b) ** 2.2)
       }
     m.attr.needsUpdate = true
@@ -307,10 +289,9 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     const platter = nodes['platter_' + d]
     const arm = nodes['tonearm_' + d]
     const record = nodes['record_' + d]
-    const label = pictured(nodes['label_' + d], 'sleeve_medipack')
+    const label = pictured(nodes['label_' + d], firstLabel)
     const centre = platter.getWorldPosition(new THREE.Vector3())
     const pivot = arm.getWorldPosition(new THREE.Vector3())
-    // how far the arm has to swing for the stylus to sit a given distance from the spindle
     const tip = new THREE.Vector3(0.05, 0, -(arm.userData.length + 0.022))
     const swingFor = (r) => {
       let best = 0
@@ -329,7 +310,7 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     decks[d] = { platter, arm, record, label, centre, pivot, outer: swingFor(0.245), inner: swingFor(0.125), angle: 0, speed: 0, swing: 0, lift: 0, loaded: false }
   }
   const carry = nodes.carry
-  const carryLabel = pictured(nodes.carry_label, 'sleeve_medipack')
+  const carryLabel = pictured(nodes.carry_label, firstLabel)
   scene.attach(carry)
   carry.visible = false
   // d: 'A' | 'B'. state: { loaded, sleeve, playing, rate, progress (0..1 through the side), needle (0 lifted .. 1 down) }
@@ -340,7 +321,6 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
       k.label.show('sleeve_' + s.sleeve)
     }
     k.record.visible = !!s.loaded
-    // a direct-drive platter is up to speed in a blink and takes a little longer to stop
     const want = s.playing ? s.rate : 0
     k.speed += (want - k.speed) * Math.min(1, dt * (want > k.speed ? 14 : 5))
     k.angle -= k.speed * 3.49 * dt
@@ -351,47 +331,101 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     k.lift += ((down > 0.5 && Math.abs(k.swing - to) < 0.03 ? 0 : down > 0 || Math.abs(k.swing) > 0.02 ? 1 : 0) - k.lift) * Math.min(1, dt * 10)
     k.arm.rotation.set(-0.05 * k.lift, k.swing, 0, 'YXZ')
   }
-  // the point on a deck's record nearest the DJ, where fingers go
+  const tip0 = new THREE.Vector3(0.05, 0, -(nodes.tonearm_A.userData.length + 0.022))
   function deckPoint(d, what, out = new THREE.Vector3()) {
     const k = decks[d]
     if (what === 'needle') return out.copy(tip0).applyAxisAngle(THREE.Object3D.DEFAULT_UP, k.swing).add(k.pivot).setY(k.pivot.y + 0.06)
-    // 'label': the middle of the record. 'rim': the edge of the platter nearest the DJ. Otherwise the record, part-way out.
     if (what === 'rim') return out.set(k.centre.x - 0.02, k.centre.y + 0.05, k.centre.z - 0.26)
     return out.set(k.centre.x + (what === 'label' ? 0 : 0.03), k.centre.y + 0.05, k.centre.z - (what === 'label' ? 0.03 : 0.19))
   }
-  const tip0 = new THREE.Vector3(0.05, 0, -(nodes.tonearm_A.userData.length + 0.022))
 
-  // ── fire, woofers, the crystal, the sprite ─────────────────────────────────
-  const flames = []
+  // ── woofers, fans, bulbs, the ball, the door, the train, the tower ────────────────
   const woofers = []
+  const fans = []
+  const bulbs = []
+  const towerLights = []
   world.traverse((o) => {
-    if (o.userData.kind === 'flame') flames.push({ node: o, pic: pictured(o, 'flame'), frame: Math.floor(Math.random() * 4), at: 0, strength: o.userData.strength })
     if (o.userData.kind === 'woofer') woofers.push({ node: o, home: o.position.clone(), facing: new THREE.Vector3(...o.userData.facing) })
+    if (/^fan_\d+$/.test(o.name)) fans.push({ node: o, axis: new THREE.Vector3(...(o.userData.axis || [1, 0, 0])).normalize(), angle: Math.random() * 6, speed: 0 })
+    if (/^bulb_\d+$/.test(o.name)) bulbs.push(o)
+    if (/^tower_light_\d+$/.test(o.name)) towerLights.push(o)
   })
-  for (const f of flames) f.node.material = materials.flame || (materials.flame = material('cutout', { tint: [1.25, 1.2, 1.1], key: 'flame' }))
-  const crystal = nodes.crystal
-  crystal.material = material('glow', { key: 'crystal' })
-  const crystalHome = crystal.position.clone()
-  const sprite = nodes.medipack
+  bulbs.sort((a, b) => Number(a.name.slice(5)) - Number(b.name.slice(5)))
+  const bulbTint = bulbs.map((b) => {
+    let t = null
+    b.traverse((m) => m.isMesh && !t && (t = tintOf(Object.assign(m, { material: own(m) }))))
+    return t
+  })
+  const towerTint = towerLights.map((b) => {
+    let t = null
+    b.traverse((m) => m.isMesh && !t && (t = tintOf(Object.assign(m, { material: own(m) }))))
+    return t
+  })
+  for (const f of fans) f.base = f.node.quaternion.clone()
+  const ball = nodes.mirrorball
+  const door = nodes.door
+  const doorHome = door ? door.rotation.y : 0
+  const train = nodes.train
+  const trainHome = train ? train.position.clone() : null
 
-  // ── the crowd: copies of the one mummy, each a little different ───────────────
-  const crowd = []
-  {
-    const proto = nodes.mummy
-    const spots = [[-1.3, 4.5], [0.9, 4.2], [2.6, 4.8], [-2.9, 5.1], [0.0, 5.7], [-1.7, 6.5], [1.8, 6.3], [3.6, 6.7], [-3.9, 7.0], [0.5, 7.5], [-2.4, 8.4], [2.5, 8.6], [-0.6, 9.4], [4.3, 5.4], [-4.6, 5.6]]
-    spots.forEach(([x, z], i) => {
-      const m = i === 0 ? proto : proto.clone(true)
-      if (i) world.add(m)
-      const s = 0.56 + ((i * 37) % 10) * 0.02
-      m.position.set(x, -0.5, z)
-      m.scale.setScalar(s)
-      m.rotation.set(0, Math.PI + (((i * 53) % 9) - 4) * 0.06 - x * 0.05, 0)
-      const arms = []
-      m.traverse((o) => o.userData.kind === 'arm' && arms.push(o))
-      const body = m.children[0]
-      crowd.push({ node: m, body, arms, phase: (i * 0.37) % 1, keen: 0.5 + ((i * 29) % 10) / 20, turn: m.rotation.y, up: 0 })
+  // ── the crowd: copies of the prototype cats, sitting up on the roof facing the stage ───────
+  const STICK = [material('glow', { key: 'stickA' }), material('glow', { key: 'stickB' })]
+  const protos = Object.values(nodes).filter((o) => o.userData.kind === 'crowd')
+  const part = (root, suffix) => {
+    let found = null
+    root.traverse((o) => {
+      if (!found && o.name && o.name.endsWith(suffix)) found = o
     })
+    return found
   }
+  const crowd = []
+  // spots on the roof (y −0.5) in front of the stage, three on the AC units, two on the tank frame
+  const SPOTS = [
+    [-1.2, 3.7], [0.9, 3.9], [2.5, 4.1], [-2.9, 4.2], [4.0, 4.6], [-4.3, 4.8],
+    [0.0, 5.0], [-1.7, 5.5], [1.7, 5.4], [3.3, 5.9], [-3.4, 6.1], [5.0, 6.4], [-5.1, 6.6],
+    [0.6, 6.5], [2.4, 7.0], [-2.6, 7.6], [4.1, 7.8], [-4.2, 8.3],
+    [1.2, 8.2], [-0.4, 8.9], [3.0, 9.0], [-2.0, 9.4], [5.4, 9.3], [-5.6, 9.6], [1.8, 9.8],
+  ]
+  const PERCH = (nodes.ac_top_0 && [0, 1, 2].map((i) => nodes['ac_top_' + i]).filter(Boolean).map((n) => n.getWorldPosition(new THREE.Vector3()))) || []
+  if (protos.length) {
+    let k = 0
+    const place = (x, y, z, i) => {
+      const proto = protos[(i * 5 + 3) % protos.length]
+      const m = k++ < protos.length ? proto : proto.clone(true)
+      world.add(m)
+      m.position.set(x, y, z)
+      // face the booth, roughly
+      m.rotation.set(0, Math.atan2(-x * 0.9, -z) + Math.PI * 0 + (((i * 53) % 9) - 4) * 0.04, 0)
+      const c = {
+        node: m,
+        body: part(m, '_body'),
+        head: part(m, '_head'),
+        arms: [part(m, '_arm_l'), part(m, '_arm_r')],
+        tail: part(m, '_tail'),
+        phase: (i * 0.37) % 1,
+        keen: 0.45 + ((i * 29) % 10) / 18,
+        up: 0,
+        hop: 0,
+        jump: 0, // a jump asked for (a tap)
+        y0: y,
+        lean: 0,
+      }
+      for (const s of ['l', 'r']) {
+        const st = part(m, '_stick_' + s)
+        if (st) st.traverse((o) => o.isMesh && (o.material = STICK[(i + (s === 'l' ? 0 : 1)) % 2]))
+      }
+      for (const a of c.arms) if (a) a.userData.home = a.quaternion.clone()
+      if (c.head) c.head.userData.home = c.head.quaternion.clone()
+      crowd.push(c)
+    }
+    SPOTS.forEach(([x, z], i) => place(x, -0.5, z, i))
+    PERCH.forEach((p, i) => place(p.x, p.y, p.z, 40 + i))
+  }
+  const sleeper = nodes.sleeper
+  const sleeperHead = nodes.sleeper_head
+  const sleeperHome = sleeperHead ? sleeperHead.rotation.x : 0
+  const watcher = nodes.watcher
+  const watcherTail = watcher && part(watcher, 'tail')
 
   // flat shadows under everybody, the way old games did it
   const blobs = []
@@ -408,13 +442,14 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
       blobs.push(b)
       return b
     }
-    add(0, 0, 0, 0.85)
-    for (const c of crowd) c.blob = add(c.node.position.x, -0.5, c.node.position.z, 0.6 * c.node.scale.x)
+    add(0, 0, -0.1, 0.7)
+    for (const c of crowd) c.blob = add(c.node.position.x, c.y0, c.node.position.z, 0.42)
   }
 
-  // ── light in the air: two cones from the ceiling and a fan of lasers from over the painting ────
+  // ── light in the air: PAR cans from the tank frame, and a fan of lasers from the top of the tank ────
   const beamMat = new THREE.ShaderMaterial({ vertexShader: beamVertex, fragmentShader: beamFragment, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, transparent: true })
-  const cones = [-1, 1].map((side) => {
+  const parNodes = [0, 1, 2, 3].map((i) => nodes['par_' + i]).filter(Boolean)
+  const cones = (parNodes.length ? parNodes.map((n) => n.getWorldPosition(new THREE.Vector3())) : [new THREE.Vector3(-2.6, 4.4, -3.4), new THREE.Vector3(2.6, 4.4, -3.4)]).map((apex, i) => {
     const n = 10
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 9), 3).setUsage(THREE.DynamicDrawUsage))
@@ -423,10 +458,11 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     mesh.frustumCulled = false
     mesh.renderOrder = 5
     scene.add(mesh)
-    return { g, n, side, apex: new THREE.Vector3(side * 2.6, 7.9, -3.6), aim: new THREE.Vector3(), color: new THREE.Color(), level: 0 }
+    return { g, n, side: apex.x < 0 ? -1 : 1, i, apex, aim: new THREE.Vector3(), color: new THREE.Color(), level: 0 }
   })
+  const laserNode = nodes.laser
   const lasers = (() => {
-    const n = 8
+    const n = 10
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 18), 3).setUsage(THREE.DynamicDrawUsage))
     g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n * 24), 4).setUsage(THREE.DynamicDrawUsage))
@@ -434,7 +470,7 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     mesh.frustumCulled = false
     mesh.renderOrder = 6
     scene.add(mesh)
-    return { g, n, origin: new THREE.Vector3(0, 7.2, -4.7), level: 0, color: new THREE.Color() }
+    return { g, n, origin: laserNode ? laserNode.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 4.3, -4.3), level: 0, color: new THREE.Color() }
   })()
   const a3 = new THREE.Vector3()
   const b3 = new THREE.Vector3()
@@ -450,24 +486,24 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
       for (let i = 0; i < k.n; i++) {
         for (let j = 0; j < 2; j++) {
           const a = ((i + j) / k.n) * Math.PI * 2
-          tmp.copy(k.aim).addScaledVector(b3, Math.cos(a) * len * 0.13).addScaledVector(c3, Math.sin(a) * len * 0.13)
+          tmp.copy(k.aim).addScaledVector(b3, Math.cos(a) * len * 0.12).addScaledVector(c3, Math.sin(a) * len * 0.12)
           pos.setXYZ(i * 3 + 1 + j, tmp.x, tmp.y, tmp.z)
           tint.setXYZW(i * 3 + 1 + j, k.color.r, k.color.g, k.color.b, 0)
         }
         pos.setXYZ(i * 3, k.apex.x, k.apex.y, k.apex.z)
-        tint.setXYZW(i * 3, k.color.r, k.color.g, k.color.b, 0.26 * k.level)
+        tint.setXYZW(i * 3, k.color.r, k.color.g, k.color.b, 0.24 * k.level)
       }
       pos.needsUpdate = tint.needsUpdate = true
     }
     const pos = lasers.g.attributes.position
     const tint = lasers.g.attributes.tint
     for (let i = 0; i < lasers.n; i++) {
-      const spread = (i / (lasers.n - 1) - 0.5) * 1.5
-      const a = spread + Math.sin(time * 0.6 + i) * 0.16
-      const drop = 0.5 + 0.22 * Math.sin(time * 0.9 + i * 1.7)
-      a3.set(Math.sin(a) * 15, -drop * 15, Math.cos(a) * 15).add(lasers.origin)
+      const spread = (i / (lasers.n - 1) - 0.5) * 1.7
+      const a = spread + Math.sin(time * 0.6 + i) * 0.18
+      const drop = 0.18 + 0.16 * Math.sin(time * 0.9 + i * 1.7)
+      a3.set(Math.sin(a) * 22, -drop * 22, Math.cos(a) * 22).add(lasers.origin)
       const o = lasers.origin
-      const w = 0.018
+      const w = 0.02
       const quad = [[o.x, o.y - w, o.z], [o.x, o.y + w, o.z], [a3.x, a3.y + w, a3.z], [o.x, o.y - w, o.z], [a3.x, a3.y + w, a3.z], [a3.x, a3.y - w, a3.z]]
       const on = lasers.level * (0.6 + 0.4 * Math.sin(time * 7 + i * 2.1))
       quad.forEach((p, j) => {
@@ -478,188 +514,296 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     pos.needsUpdate = tint.needsUpdate = true
   }
 
-  // ── sizing: a fixed number of picture lines, scaled up with hard pixel edges ─────────────
-  let W = 2
-  let H = 2
-  let pixel = 2
-  let bw = 2
-  let bh = 2
-  function resize() {
-    W = window.innerWidth
-    H = window.innerHeight
-    const dpr = window.devicePixelRatio || 1
-    const device = Math.max(1, Math.round((H * dpr) / LINES))
-    pixel = device / dpr
-    bw = Math.ceil(W / pixel)
-    bh = Math.ceil(H / pixel)
-    renderer.setPixelRatio(1)
-    renderer.setSize(bw, bh, false)
-    canvas.style.width = bw * pixel + 'px'
-    canvas.style.height = bh * pixel + 'px'
-    shared.uGrid.value.set(bw / 2, bh / 2)
-    camera.aspect = bw / bh
-    setShot(shotName, true)
-  }
-
-  // ── camera: a handful of fixed positions, cut between like a broadcast ─────────────────
-  let shotName = 'back'
-  const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), fov: 50, yaw: 0, pitch: 0, zoom: 1 }
-  const shotFor = (name) => (SHOTS[name] && SHOTS[name].tall && camera.aspect < 0.8 ? { ...SHOTS[name], ...SHOTS[name].tall } : SHOTS[name])
-  function setShot(name, keep = false) {
-    const s = shotFor(name)
-    if (!s) return
-    shotName = name
-    cam.pos.fromArray(s.pos)
-    cam.look.fromArray(s.look)
-    cam.up.fromArray(s.up || [0, 1, 0])
-    // on a narrow window, widen the lens until the shot's subject still fits across it
-    const dist = cam.pos.distanceTo(cam.look)
-    const need = 2 * Math.atan(s.span / (2 * dist * camera.aspect))
-    cam.fov = Math.max(s.fov, Math.min(86, THREE.MathUtils.radToDeg(need)))
-    if (!keep) {
-      cam.yaw = cam.pitch = 0
-      cam.zoom = 1
+  // ── fireworks, far over the city, on the biggest drop of a record ─────────────────────────────────
+  // Each burst is a ring of sparks thrown out from a point, falling a little and going out; drawn as small
+  // crosses of light so that they keep their size in a PS1-sized picture.
+  const SPARKS = 48
+  const BURSTS = 6
+  const fw = (() => {
+    const n = SPARKS * BURSTS * 12
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage))
+    g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage))
+    const mesh = new THREE.Mesh(g, beamMat)
+    mesh.frustumCulled = false
+    mesh.renderOrder = 4
+    mesh.visible = false
+    scene.add(mesh)
+    return { g, mesh, bursts: [] }
+  })()
+  const FW_COLORS = [0xff3d9a, 0xffe14a, 0x36e0e0, 0x7dff6a, 0xffffff, 0xff6a2a, 0xc070ff]
+  function fireworks(count = 4) {
+    for (let k = 0; k < count; k++) {
+      const at = new THREE.Vector3(-36 + Math.random() * 72, 12 + Math.random() * 14, -70 - Math.random() * 25)
+      fw.bursts.push({ at, t: -k * (0.35 + Math.random() * 0.4), color: new THREE.Color(FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)]), size: 9 + Math.random() * 6, seed: Math.random() * 100 })
     }
+    while (fw.bursts.length > BURSTS) fw.bursts.shift()
   }
-  const within = (x, [lo, hi]) => Math.max(lo, Math.min(hi, x))
-  // drag the camera round its subject, or move it in and out: never past what has been checked clear
-  function orbit(yaw, pitch) {
-    const s = shotFor(shotName)
-    cam.yaw = within(yaw, s.yaw)
-    cam.pitch = within(pitch, s.pitch)
-  }
-  function dolly(zoom) {
-    cam.zoom = within(zoom, shotFor(shotName).zoom)
-  }
-  const off = new THREE.Vector3()
-  const right = new THREE.Vector3()
-  function placeCamera(time, still = false) {
-    off.subVectors(cam.pos, cam.look)
-    // a hand on the camera: it drifts a little, and can be dragged round its subject
-    const drift = still || shotName === 'top' ? 0 : 1
-    off.applyAxisAngle(cam.up, cam.yaw + Math.sin(time * 0.23) * 0.02 * drift)
-    right.crossVectors(cam.up, off).normalize()
-    off.applyAxisAngle(right, -cam.pitch + Math.sin(time * 0.31) * 0.012 * drift)
-    camera.position.copy(cam.look).addScaledVector(off, cam.zoom)
-    camera.up.copy(cam.up)
-    camera.lookAt(cam.look)
-    camera.fov = cam.fov // the lens never moves with the music: it changes only when the camera is cut to another position
-    camera.updateProjectionMatrix()
-    camera.updateMatrixWorld()
-  }
-  setShot('back')
-  resize()
-  window.addEventListener('resize', resize)
-
-  // ── every frame ──────────────────────────────────────────────────────────
-  // env: { beat (position in beats, fractional), energy 0..1, low 0..1, mid, high, drop (seconds since the last one) }
-  let time = 0
-  const wash = [new THREE.Color(), new THREE.Color()]
-  const PALETTE = [0x2fd0c0, 0xe0398b, 0xf2b33a, 0x4f7bff, 0xc94bff, 0x49e06a]
-  function render(dt, env = {}) {
-    time += dt
-    const beat = env.beat || 0
-    const pulse = Math.max(0, 1 - (beat % 1) * 2.4) // sharp on the beat, gone by the off-beat
-    const energy = env.energy ?? 0.5
-    const low = env.low || 0
-
-    // fire: flip the picture a few times a second, and let the light breathe with it
-    for (const f of flames) {
-      if (time > f.at) {
-        f.at = time + 0.07 + Math.random() * 0.05
-        f.frame = (f.frame + 1 + Math.floor(Math.random() * 2)) % 4
-        f.pic.show('flame', [f.frame / 4, 0, (f.frame + 1) / 4, 1])
+  function drawFireworks(dt) {
+    const pos = fw.g.attributes.position
+    const tint = fw.g.attributes.tint
+    let v = 0
+    for (let b = fw.bursts.length - 1; b >= 0; b--) {
+      const f = fw.bursts[b]
+      f.t += dt
+      if (f.t > 2.6) fw.bursts.splice(b, 1)
+    }
+    fw.mesh.visible = fw.bursts.length > 0
+    for (const f of fw.bursts) {
+      if (f.t < 0) continue
+      const r = f.size * (1 - Math.exp(-f.t * 2.6))
+      const fall = f.t * f.t * 1.2
+      const fade = Math.max(0, 1 - f.t / 2.6) ** 1.4 * (f.t < 0.05 ? f.t / 0.05 : 1)
+      const w = 0.45
+      for (let i = 0; i < SPARKS; i++) {
+        const a = (i / SPARKS) * Math.PI * 2 + f.seed
+        const e = Math.sin(i * 12.9898 + f.seed) * 0.5 // a little off the ring: a sphere seen from afar
+        a3.set(Math.cos(a) * r * (1 - Math.abs(e) * 0.5), Math.sin(a) * r * (1 - Math.abs(e) * 0.5) - fall, e * r).add(f.at)
+        const twinkle = f.t > 1.4 ? 0.5 + 0.5 * Math.sin(f.t * 40 + i) : 1
+        // a little cross of two quads, facing roughly towards the roof
+        const quads = [
+          [[-w, 0], [w, 0], [w, w * 0.25], [-w, 0], [w, w * 0.25], [-w, w * 0.25]],
+          [[0, -w], [w * 0.25, -w], [w * 0.25, w], [0, -w], [w * 0.25, w], [0, w]],
+        ]
+        for (const quad of quads)
+          for (const [x, y] of quad) {
+            if (v >= SPARKS * BURSTS * 12) break
+            pos.setXYZ(v, a3.x + x, a3.y + y, a3.z)
+            tint.setXYZW(v, f.color.r, f.color.g, f.color.b, fade * twinkle * 1.6)
+            v++
+          }
       }
     }
-    const flick = 0.86 + 0.14 * Math.sin(time * 11.3) * Math.sin(time * 7.1) + 0.05 * Math.sin(time * 23)
-    shared.uExposure.value = 0.95 + 0.05 * flick
-    // firelight on him and the gear from either side (nearer than the braziers themselves, which stand at the corners)
-    lights[0].pos.set(-3.4, 1.9, 2.3)
-    lights[1].pos.set(3.4, 1.9, 2.3)
-    lights[0].col.set(1.0, 0.52, 0.2).multiplyScalar(1.25 * flick)
-    lights[1].col.set(1.0, 0.52, 0.2).multiplyScalar(1.25 * (1.72 - flick))
-    lights[0].range = lights[1].range = 6.5
+    for (; v < SPARKS * BURSTS * 12; v++) tint.setW(v, 0)
+    pos.needsUpdate = tint.needsUpdate = true
+  }
+
+  // ── the crowd's moves ───────────────────────────────────────────────────────────────
+  // Every move gives each arm a sideways raise (z, out from the body; π is straight up) and a forward
+  // raise (x; negative is forward), from the beat. Para para is danced in unison: no cat's own phase.
+  const pulse = (x) => Math.max(0, 1 - (((x % 1) + 1) % 1) * 2.6)
+  const smooth = (x) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, x)))
+  const ROUTINE = [
+    // 8 counts each: point to the right, point to the left, roll, both up and wave, the cross, the swim, ...
+    (b, s) => ({ z: s < 0 ? 2.2 + 0.5 * pulse(b) : 0.6, x: s < 0 ? -0.6 : -0.9 - 0.4 * pulse(b) }),
+    (b, s) => ({ z: s > 0 ? 2.2 + 0.5 * pulse(b) : 0.6, x: s > 0 ? -0.6 : -0.9 - 0.4 * pulse(b) }),
+    (b, s) => ({ z: 0.9 + 0.5 * Math.sin(b * Math.PI + (s > 0 ? 0 : Math.PI)), x: -1.4 + 0.6 * Math.cos(b * Math.PI + (s > 0 ? 0 : Math.PI)) }),
+    (b) => ({ z: 2.7 + 0.25 * Math.sin(b * Math.PI), x: -0.2 }),
+    (b, s) => ({ z: 1.4 + 0.9 * smooth((b % 2) / 2) * (Math.floor(b / 2) % 2 ? 1 : -0.4), x: -1.2 + s * 0.1 }),
+    (b, s) => ({ z: 0.5 + 1.6 * pulse(b + (s > 0 ? 0 : 0.5)), x: -1.6 }),
+    (b) => ({ z: 2.9, x: -0.2 - 0.3 * pulse(b) }),
+    (b, s) => ({ z: 1.2 + 1.2 * pulse(b / 2 + (s > 0 ? 0 : 0.5)), x: -0.9 }),
+  ]
+  function armPose(c, s, beat, env, i) {
+    const sec = env.section || 'verse'
+    const keen = Math.min(1, (env.energy ?? 0.5) * (0.6 + c.keen * 0.6))
+    if (env.parapara && (sec === 'verse' || sec === 'drop' || sec === 'chorus')) {
+      const move = ROUTINE[Math.floor(beat / 8) % ROUTINE.length]
+      return move(beat % 8, s)
+    }
+    if (sec === 'break') {
+      // sticks held up and swayed slowly together, like a ballad
+      return { z: 2.5 + 0.22 * Math.sin((beat / 2 + c.phase * 0.3) * Math.PI) * s, x: -0.3 }
+    }
+    if (sec === 'intro' || sec === 'outro') {
+      // sticks held out in front, waved side to side in time; the keen ones have them up already
+      const wave = Math.sin((beat / 2 + c.phase) * Math.PI) * s
+      if (keen > 0.7) return { z: 2.4 + 0.25 * wave, x: -0.35 }
+      return { z: 0.35 + 0.3 * wave, x: -1.15 - 0.15 * pulse(beat + (s > 0 ? 0 : 0.5)) }
+    }
+    if (sec === 'build') {
+      // overhead, waving on the eighths, faster as it builds
+      return { z: 2.5 + 0.35 * Math.sin((beat * 2 + c.phase * 0.2) * Math.PI) * s, x: -0.4 }
+    }
+    if (sec === 'drop' || keen > 0.85) return { z: 2.85 + 0.15 * pulse(beat), x: -0.25 - 0.4 * pulse(beat * 2 + c.phase * 0.1) }
+    // verse: pump one arm forward on each beat, the other on the next
+    const mine = (Math.floor(beat) + (s > 0 ? 0 : 1)) % 2 === 0
+    return { z: 0.9 + (mine ? 1.2 * pulse(beat) : 0.2), x: -0.9 - (mine ? 0.9 * pulse(beat) : 0) }
+  }
+
+  // ── every frame ──────────────────────────────────────────────────────────
+  // env: { beat (position in beats, fractional), energy 0..1, low 0..1, section, parapara, sticks (index), drop (seconds since the last one), build 0..1 }
+  let time = 0
+  const wash = [new THREE.Color(), new THREE.Color()]
+  const sticks = [new THREE.Color(), new THREE.Color()]
+  const q = new THREE.Quaternion()
+  const e3 = new THREE.Euler()
+  // an arm: swung forward (x) first, then out to the side (z); the other way round, an arm already out level
+  // to the side would only roll about itself and every punch would be a T
+  const swing = new THREE.Euler(0, 0, 0, 'ZYX')
+  let trainAt = 40 + Math.random() * 30 // seconds until the next train
+  let trainT = -1
+  let doorT = -1
+  const events = [] // things that just happened, for the page to letter (train, door)
+  function update(dt, env = {}) {
+    time += dt
+    const beat = env.beat || 0
+    const p = pulse(beat)
+    const energy = env.energy ?? 0.5
+    const low = env.low || 0
+    const flash = env.drop != null ? Math.max(0, 1 - env.drop * 1.6) : 0
+    const sec = env.section || 'verse'
+
     // two washes of colour that change with the phrase and throb with the kick
     const phrase = Math.floor(beat / 32)
-    wash[0].setHex(PALETTE[phrase % PALETTE.length])
-    wash[1].setHex(PALETTE[(phrase + 2) % PALETTE.length])
-    const throb = (0.25 + 0.75 * pulse) * (0.25 + energy * 0.95)
-    lights[2].pos.set(-3.2 + Math.sin(time * 0.4) * 1.2, 4.2, -1.2)
-    lights[3].pos.set(3.0 + Math.cos(time * 0.33) * 1.5, 3.6, 6.2)
-    lights[2].col.set(wash[0].r, wash[0].g, wash[0].b).multiplyScalar(1.5 * throb)
-    lights[3].col.set(wash[1].r, wash[1].g, wash[1].b).multiplyScalar(1.7 * throb)
-    lights[2].range = 8
+    wash[0].setHex(WASH[phrase % WASH.length])
+    wash[1].setHex(WASH[(phrase + 2) % WASH.length])
+    const throb = (0.25 + 0.75 * p) * (0.25 + energy * 0.95)
+    lights[0].pos.set(-3.2 + Math.sin(time * 0.4) * 1.2, 3.6, 1.5)
+    lights[1].pos.set(3.0 + Math.cos(time * 0.33) * 1.5, 3.4, 6.2)
+    lights[0].col.set(wash[0].r, wash[0].g, wash[0].b).multiplyScalar(1.4 * throb)
+    lights[1].col.set(wash[1].r, wash[1].g, wash[1].b).multiplyScalar(1.6 * throb)
+    lights[0].range = 8
+    lights[1].range = 9
+    // the bulbs over the crowd, warm; they chase in a build
+    const flick = 0.92 + 0.08 * Math.sin(time * 9.3) * Math.sin(time * 6.1)
+    lights[2].pos.set(0, 3.2, 5.5)
+    lights[2].col.set(1.0, 0.72, 0.38).multiplyScalar(0.55 * flick)
+    lights[2].range = 9
+    // neon from the street, below the parapet
+    lights[3].pos.set(-7.5, -1.5, 4)
+    lights[3].col.set(0.9, 0.2, 0.7).multiplyScalar(0.55 + 0.1 * Math.sin(time * 0.7))
     lights[3].range = 9
-    // the crystal
-    crystal.rotation.y = time * 0.9
-    crystal.position.y = crystalHome.y + Math.sin(time * 1.3) * 0.08
-    const glow = 1 + 0.25 * Math.sin(time * 2.1)
-    crystal.material.uniforms.uTint.value.setScalar(glow)
-    lights[4].pos.copy(crystal.position)
-    lights[4].col.set(0.42, 0.34, 1.0).multiplyScalar(0.9 * glow)
-    lights[4].range = 4.2
+    // the mirror ball throws a little light about when it is lit
+    const ballOn = sec === 'break' || sec === 'drop' ? 1 : 0.3
+    lights[4].pos.set(Math.sin(time * 1.3) * 3, 1.2, 5 + Math.cos(time * 1.1) * 3)
+    lights[4].col.setScalar(0.5 * ballOn * (0.5 + 0.5 * Math.sin(time * 13)))
+    lights[4].range = 3.5
     // a white flash when a drop lands
-    const flash = env.drop != null ? Math.max(0, 1 - env.drop * 1.6) : 0
-    lights[5].pos.set(0, 6.5, 2)
+    lights[5].pos.set(0, 6.5, 3)
     lights[5].col.setScalar(1.6 * flash)
-    lights[5].range = 16
+    lights[5].range = 18
 
-    // woofers push out with the bass that is actually leaving the mixer
-    for (const w of woofers) w.node.position.copy(w.home).addScaledVector(w.facing, Math.min(0.09, low * 0.11) * (0.4 + 0.6 * pulse))
-
-    // the crowd bounces; more of them, higher, arms up, as the record builds
-    for (const c of crowd) {
-      const keen = Math.min(1, energy * (0.55 + c.keen))
-      const ph = (beat + c.phase * 0.12) % 1
-      const hop = Math.abs(Math.sin(ph * Math.PI)) * (0.05 + 0.3 * keen * keen)
-      c.node.position.y = -0.5 + hop
-      c.body.rotation.z = Math.sin((beat + c.phase) * Math.PI) * 0.07 * (0.4 + keen)
-      c.body.rotation.x = Math.sin((beat * 2 + c.phase) * Math.PI) * 0.03
-      const want = keen > 0.82 || flash > 0.1 ? 1 : keen > 0.6 && c.keen > 0.7 ? 0.5 : 0
-      c.up += (want - c.up) * Math.min(1, dt * 5)
-      c.arms.forEach((a, i) => {
-        a.rotation.z = (i ? -1 : 1) * (0.35 + c.up * 2.5 + Math.sin(beat * Math.PI * 2 + i * 2 + c.phase * 9) * 0.14 * c.up)
-        a.rotation.x = -0.2 * c.up
-      })
-      c.blob.scale.setScalar((0.6 - hop * 0.5) * c.node.scale.x)
+    for (const w of woofers) w.node.position.copy(w.home).addScaledVector(w.facing, Math.min(0.09, low * 0.11) * (0.4 + 0.6 * p))
+    // the AC fans: the subwoofers of the roof
+    for (const f of fans) {
+      f.speed += (2 + low * 26 - f.speed) * Math.min(1, dt * 2)
+      f.angle += f.speed * dt
+      f.node.quaternion.copy(f.base).multiply(q.setFromAxisAngle(f.axis, f.angle))
     }
-    // the medipack is a flat picture and turns to face whoever is looking
-    sprite.rotation.y = Math.atan2(camera.position.x - sprite.position.x, camera.position.z - sprite.position.z)
+    if (ball) ball.rotation.y = time * 0.7
+    // bulbs: steady, a chase on the eighths through a build, all bright on the drop
+    bulbTint.forEach((t, i) => {
+      if (!t) return
+      let v = 1.4
+      if (sec === 'build') v = (Math.floor(beat * 2) % bulbs.length) === i % bulbs.length || (Math.floor(beat * 2) + i) % 4 === 0 ? 3 : 0.6
+      else if (flash > 0) v = 1.4 + 2.5 * flash
+      else v = 1.2 + 0.4 * Math.sin(time * 2 + i)
+      t.setScalar(v)
+    })
+    // the tower blinks, about forty times a minute
+    towerTint.forEach((t, i) => t && t.set(1, 0.15, 0.1).multiplyScalar(Math.sin(time * 4.2 + i * 0.3) > 0.6 ? 3.5 : 0.25))
+
+    // the train: every few minutes, along the line behind the stage
+    if (train) {
+      trainAt -= dt
+      if (trainAt < 0 && trainT < 0) {
+        trainT = 0
+        events.push({ kind: 'train', at: time })
+      }
+      if (trainT >= 0) {
+        trainT += dt
+        const x = -160 + trainT * 14
+        train.position.set(trainHome.x + x, trainHome.y, trainHome.z)
+        if (x > 160) {
+          trainT = -1
+          trainAt = 150 + Math.random() * 120
+        }
+      } else train.position.set(trainHome.x - 400, trainHome.y, trainHome.z)
+    }
+    // the stairwell door: opens now and then, someone looks out, it shuts
+    if (door) {
+      if (doorT >= 0) {
+        doorT += dt
+        const o = doorT < 0.5 ? smooth(doorT / 0.5) : doorT < 3.2 ? 1 : 1 - smooth((doorT - 3.2) / 0.4)
+        door.rotation.y = doorHome + o * 1.3
+        if (doorT > 3.7) doorT = -1
+      } else door.rotation.y = doorHome
+    }
+
+    // the crowd
+    const colors = STICKS[(env.sticks || 0) % STICKS.length]
+    sticks[0].setHex(colors[0])
+    sticks[1].setHex(colors[1])
+    STICK[0].uniforms.uTint.value.set(sticks[0].r, sticks[0].g, sticks[0].b).multiplyScalar(2.2)
+    STICK[1].uniforms.uTint.value.set(sticks[1].r, sticks[1].g, sticks[1].b).multiplyScalar(2.2)
+    crowd.forEach((c, i) => {
+      const keen = Math.min(1, energy * (0.55 + c.keen))
+      const together = env.parapara ? 0 : c.phase * 0.12
+      const ph = (beat + together) % 1
+      const big = sec === 'drop' || flash > 0.1 ? 1 : keen
+      let hop = Math.abs(Math.sin(ph * Math.PI)) * (0.02 + 0.22 * big * big)
+      if (sec === 'break') hop *= 0.2
+      if (c.jump > 0) {
+        c.jump = Math.max(0, c.jump - dt * 1.6)
+        hop = Math.max(hop, Math.sin((1 - c.jump) * Math.PI) * 0.5)
+      }
+      c.node.position.y = c.y0 + hop
+      if (c.body) c.body.rotation.z = Math.sin((beat + c.phase) * Math.PI) * 0.06 * (0.4 + keen)
+      if (c.head && c.head.userData.home) {
+        const nod = sec === 'break' ? 0.05 * Math.sin(beat * Math.PI * 0.5 + c.phase * 6) : 0.16 * pulse(beat + together * 0.5) * (0.4 + keen)
+        e3.set(nod, Math.sin(time * 0.3 + i) * 0.1, Math.sin((beat / 2 + c.phase) * Math.PI) * 0.08)
+        c.head.quaternion.copy(c.head.userData.home).multiply(q.setFromEuler(e3))
+      }
+      c.arms.forEach((a, k) => {
+        if (!a) return
+        const s = k === 0 ? 1 : -1
+        const w = armPose(c, s, beat + together, env, i)
+        swing.set(w.x, 0, s * w.z)
+        a.quaternion.copy(a.userData.home).multiply(q.setFromEuler(swing))
+      })
+      if (c.tail) c.tail.rotation.y = Math.sin(beat * Math.PI + c.phase * 5) * 0.35
+      if (c.blob) c.blob.scale.setScalar(0.42 - hop * 0.3)
+    })
+    if (sleeperHead) {
+      // asleep through everything but a drop; then up for a look, and down again
+      const awake = flash > 0 || sec === 'drop' ? 1 : 0
+      sleeperHead.rotation.x = sleeperHome + (awake ? -0.5 : 0.03 * Math.sin(time * 1.4))
+    }
+    if (watcherTail) watcherTail.rotation.y = Math.sin(time * 0.8) * 0.3
 
     // light in the air comes on with the energy
-    const show = Math.max(0, (energy - 0.55) / 0.45)
+    const show = Math.max(0, (energy - 0.5) / 0.5)
     cones.forEach((k, i) => {
-      k.level += (show * (0.5 + 0.5 * pulse) - k.level) * Math.min(1, dt * 8)
-      k.color.copy(wash[i])
-      k.aim.set(k.side * (1.2 + Math.sin(time * 0.5 + i) * 2.2), -0.5, 5.6 + Math.cos(time * 0.37 + i * 2) * 2.4)
+      k.level += (show * (0.5 + 0.5 * p) - k.level) * Math.min(1, dt * 8)
+      k.color.copy(wash[i % 2])
+      k.aim.set(k.side * (0.8 + Math.sin(time * 0.5 + i) * 2.6), -0.5, 5.6 + Math.cos(time * 0.37 + i * 2) * 2.6)
     })
-    lasers.level += ((energy > 0.9 ? 0.5 : 0) - lasers.level) * Math.min(1, dt * 6)
-    lasers.color.copy(wash[1])
+    lasers.level += ((sec === 'drop' || energy > 0.9 ? 0.55 : sec === 'build' ? 0.15 : 0) - lasers.level) * Math.min(1, dt * 6)
+    lasers.color.copy(sticks[0])
     drawBeams(time)
+    drawFireworks(dt)
+  }
 
-    placeCamera(time)
+  // ── a photograph through one camera, into a picture `w` × `h` pixels big ───────────────
+  function draw(camera, target, w, h) {
+    shared.uGrid.value.set(w / 2, h / 2)
+    renderer.setRenderTarget(target)
+    renderer.setClearColor(FOG, 1)
+    renderer.clear()
     renderer.render(scene, camera)
   }
 
-  // ── where things are on the screen ───────────────────────────────────────────
+  // ── where things are on the screen, for a camera drawing into a box (CSS px) ─────────────────
   const v = new THREE.Vector3()
-  function toScreen(p, out = { x: 0, y: 0, z: 0 }) {
+  function toScreen(p, camera, box, out = { x: 0, y: 0, z: 0 }) {
     v.copy(p).project(camera)
-    out.x = (v.x * 0.5 + 0.5) * W
-    out.y = (-v.y * 0.5 + 0.5) * H
+    out.x = box.x + (v.x * 0.5 + 0.5) * box.w
+    out.y = box.y + (-v.y * 0.5 + 0.5) * box.h
     out.z = v.z
     return out
   }
-  // the control nearest a point on the screen, if one is near enough to mean it
+  // what is under a point on the screen, if anything: a control, a platter, a cat, or the DJ
   const sp = { x: 0, y: 0, z: 0 }
-  function pick(x, y) {
+  const head = new THREE.Vector3()
+  function pick(x, y, camera, box) {
     let best = null
     let bestD = Infinity
-    const metre = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) // pixels a metre covers, one metre away
-    const test = (id, p, size) => {
-      toScreen(p, sp)
+    const metre = box.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2))
+    const test = (id, p, size, min = 14) => {
+      toScreen(p, camera, box, sp)
       if (sp.z > 1 || sp.z < -1) return
-      const reach = Math.max(14, (size * metre) / camera.position.distanceTo(p))
+      const reach = Math.max(min, (size * metre) / camera.position.distanceTo(p))
       const d = Math.hypot(sp.x - x, sp.y - y) / reach
       if (d < 1 && d < bestD) {
         bestD = d
@@ -668,44 +812,45 @@ export async function createStage(canvas, { onProgress = () => {}, model = asset
     }
     for (const id in controls) test(id, controlPoint(id, a3), controls[id].kind === 'knob' ? 0.05 : 0.045)
     for (const d of ['A', 'B']) test(d + '.platter', decks[d].centre, 0.2)
+    if (best) return best
+    crowd.forEach((c, i) => {
+      if (!c.node.visible) return
+      ;(c.head || c.node).getWorldPosition(head)
+      test('cat:' + i, head, 0.45, 10)
+    })
+    if (nodes.head || nodes.momo) {
+      ;(nodes.head || nodes.momo).getWorldPosition(head)
+      if (!nodes.head) head.y += 1.6
+      test('momo', head, 0.6, 18)
+    }
     return best
   }
 
   return {
     renderer,
     scene,
-    camera,
     nodes,
     controls,
     decks,
     crowd,
     carry,
     carryLabel,
+    events,
     setControl,
     controlPoint,
     setMeter,
     setDeck,
     deckPoint,
-    render,
-    resize,
+    update,
+    draw,
     toScreen,
     pick,
-    setShot,
-    orbit,
-    dolly,
-    aim: placeCamera,
-    shots: Object.keys(SHOTS),
-    // each camera as it is for a window of this shape
-    get limits() {
-      return Object.fromEntries(Object.keys(SHOTS).map((n) => [n, shotFor(n)]))
-    },
-    cam,
     material,
-    get shot() {
-      return shotName
+    openDoor: () => door && doorT < 0 && (doorT = 0),
+    fireworks,
+    get time() {
+      return time
     },
-    get size() {
-      return { W, H, pixel, bw, bh }
-    },
+    fog: FOG,
   }
 }

@@ -1,9 +1,11 @@
-// Every texture in the tomb, written into assets-src/blender/tex/ for assets-src/blender/build_tomb.py.
-// Three kinds: small repeating grey "cloth" tiles that the model's vertex colours tint (the Pebble, the
-// gear's plastic and metal); the pictures the image model drew (assets-src/art/raw), cut down to the size a 1996
-// console would have given them; and everything with lettering or lights on it, drawn here pixel by
-// pixel. The last two share one sheet, like a console's texture page. atlas.json says where each is.
-// Also writes the title-screen pictures and the record sleeves the page itself shows (public/art).
+// Every texture on the rooftop, written into assets-src/blender/tex/ for assets-src/blender/build_rave.py.
+// Three kinds, as in the tomb before it: small repeating grey "cloth" tiles that the model's vertex colours tint
+// (fur, the cats' tabby stripes, the gear's plastic and metal); the pictures the image model drew
+// (assets-src/art/raw), cut down to the size a 1996 console would have given them; and everything with lettering
+// or lights on it, drawn here pixel by pixel (the mixer's faceplate, the turntables, knob caps, the record, the
+// neon signs on the city's roofs). The last two share one sheet, like a console's texture page; atlas.json says
+// where each picture is. A picture the image model has not drawn yet gets a flat stand-in of the same size, so
+// the model always builds; run this again when it lands.
 // usage: node scripts/textures.mjs
 import sharp from 'sharp'
 import fs from 'node:fs'
@@ -45,6 +47,10 @@ class Canvas {
       this.d[i + 3] = Math.max(this.d[i + 3], a)
     }
   }
+  get(x, y) {
+    const i = (Math.min(this.h - 1, Math.max(0, y | 0)) * this.w + Math.min(this.w - 1, Math.max(0, x | 0))) * 4
+    return [this.d[i], this.d[i + 1], this.d[i + 2], this.d[i + 3]]
+  }
   rect(x, y, w, h, c) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, c)
   }
@@ -79,12 +85,13 @@ class Canvas {
     }
     return this
   }
-  save(file) {
-    return sharp(Buffer.from(this.d.buffer), { raw: { width: this.w, height: this.h, channels: 4 } }).png().toFile(path.join(OUT, file))
+  // palette: a 256-colour sheet, as the console kept its textures (and a quarter of the bytes)
+  save(file, { palette = false } = {}) {
+    return sharp(Buffer.from(this.d.buffer), { raw: { width: this.w, height: this.h, channels: 4 } }).png(palette ? { palette: true, colours: 256, dither: 0.6, effort: 10 } : {}).toFile(path.join(OUT, file))
   }
 }
 
-// ── two pixel fonts ───────────────────────────────────────────────────────
+// ── pixel fonts: Latin 5x7 and 3x5, and a handful of katakana at 7x7 for the neon on the city's roofs ─────
 const F57 = {
   A: '.###.#...##...#######...##...##...#', B: '####.#...##...#####.#...##...#####.', C: '.###.#...##....#....#....#...#.###.', D: '####.#...##...##...##...##...#####.',
   E: '######....#....####.#....#....#####', F: '######....#....####.#....#....#....', G: '.###.#...##....#.####...##...#.###.', H: '#...##...##...#######...##...##...#',
@@ -96,9 +103,8 @@ const F57 = {
   0: '.###.#...##..###.#.###..##...#.###.', 1: '..#...##....#....#....#....#...###.', 2: '.###.#...#....#...#...#...#...#####', 3: '####.....#....#.###.....#....#####.',
   4: '...#...##..#.#.#..#.#####...#....#.', 5: '######....####.....#....##...#.###.', 6: '.###.#....#....####.#...##...#.###.', 7: '#####....#...#...#....#....#....#..',
   8: '.###.#...##...#.###.#...##...#.###.', 9: '.###.#...##...#.####....#....#.###.',
-  $: '..#...#####.#...###...#.#####...#..', '/': '....#....#...#...#...#...#....#....', '~': '...........#...#.#.#...#...........', '.': '.........................##...##...',
-  '+': '.......#....#..#####..#....#.......', '-': '...............#####...............', ':': '......##...##.........##...##......', ' ': '...................................',
-  '!': '..#....#....#....#....#.........#..', '?': '.###.#...#....#...#...#.........#..', '¥': '#...#.#.#.#####..#..#####..#....#..', '>': '.#.....#.....#.....#...#...#...#...',
+  '/': '....#....#...#...#...#...#....#....', '.': '.........................##...##...', '-': '...............#####...............', ':': '......##...##.........##...##......',
+  ' ': '...................................', '!': '..#....#....#....#....#.........#..', '+': '.......#....#..#####..#....#.......',
 }
 const F35 = {
   A: '.#.#.#####.##.#', B: '##.#.###.#.###.', C: '.###..#..#...##', D: '##.#.##.##.###.', E: '####..##.#..###', F: '####..##.#..#..', G: '.###..#.##.#.##', H: '#.##.#####.##.#',
@@ -106,7 +112,26 @@ const F35 = {
   Q: '.#.#.##.#.#..##', R: '##.#.###.#.##.#', S: '.###...#...###.', T: '###.#..#..#..#.', U: '#.##.##.##.####', V: '#.##.##.##.#.#.', W: '#.##.#######.##', X: '#.##.#.#.#.##.#',
   Y: '#.##.#.#..#..#.', Z: '###..#.#.#..###',
   0: '####.##.##.####', 1: '.#.##..#..#.###', 2: '##...#.#.#..###', 3: '##...#.#...###.', 4: '#.##.####..#..#', 5: '####..##...###.', 6: '.###..####.####', 7: '###..#.#..#..#.',
-  8: '####.#####.####', 9: '####.####..###.', $: '.####..#..####.', '/': '..#..#.#.#..#..', '+': '....#.###.#....', '-': '......###......', '.': '.............#.', ':': '....#.....#....', ' ': '...............', '~': '....#.#.#......',
+  8: '####.#####.####', 9: '####.####..###.', '/': '..#..#.#.#..#..', '+': '....#.###.#....', '-': '......###......', '.': '.............#.', ':': '....#.....#....', ' ': '...............',
+}
+// katakana, 7x7, row by row
+const KANA = {
+  カ: ['..#....', '#######', '..#...#', '..#...#', '.#....#', '.#....#', '#...##.'],
+  ラ: ['.#####.', '.......', '#######', '......#', '.....#.', '....#..', '..##...'],
+  オ: ['....#..', '#######', '....#..', '...##..', '..#.#..', '.#..#..', '#..##..'],
+  ケ: ['.#.....', '.######', '#...#..', '....#..', '....#..', '...#...', '..#....'],
+  ー: ['.......', '.......', '.......', '#######', '.......', '.......', '.......'],
+  メ: ['.....#.', '.....#.', '.#..#..', '..##...', '...##..', '..#..#.', '##.....'],
+  ン: ['#......', '.#....#', '......#', '.....#.', '....#..', '..##...', '##.....'],
+  ニ: ['.......', '.#####.', '.......', '.......', '.......', '#######', '.......'],
+  ャ: ['.......', '.......', '.#.....', '.#####.', '.#..#..', '..#....', '..#....'],
+  ホ: ['...#...', '#######', '...#...', '.#.#.#.', '#..#..#', '...#...', '..##...'],
+  テ: ['.#####.', '.......', '#######', '...#...', '...#...', '..#....', '.#.....'],
+  ル: ['.#..#..', '.#..#..', '.#..#..', '.#..#..', '.#..#.#', '#...##.', '#...#..'],
+  ス: ['.#####.', '.....#.', '....#..', '...#...', '..#.#..', '.#...#.', '#.....#'],
+  ナ: ['...#...', '#######', '...#...', '...#...', '..#....', '.#.....', '#......'],
+  ッ: ['.......', '.......', '#.#..#.', '#.#..#.', '....#..', '...#...', '.##....'],
+  ク: ['..#....', '.######', '#.....#', '.....#.', '....#..', '...#...', '.##....'],
 }
 function text(cv, str, x, y, c, { font = F57, scale = 1, spacing = 1 } = {}) {
   const [gw, gh] = font === F57 ? [5, 7] : [3, 5]
@@ -120,8 +145,12 @@ function text(cv, str, x, y, c, { font = F57, scale = 1, spacing = 1 } = {}) {
 }
 const width = (str, { font = F57, scale = 1, spacing = 1 } = {}) => String(str).length * ((font === F57 ? 5 : 3) + spacing) * scale - spacing * scale
 const centred = (cv, str, cx, y, c, o = {}) => text(cv, str, Math.round(cx - width(str, o) / 2), y, c, o)
+function kana(cv, ch, x, y, c, scale = 1) {
+  const g = KANA[ch]
+  for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) if (g[j][i] === '#') cv.rect(x + i * scale, y + j * scale, scale, scale, c)
+}
 
-// ── tiles: grey detail around white, 32px square, repeating ───────────────
+// ── tiles: grey detail around white, 32px square, repeating; the vertex colour gives each its colour ─────
 const TILE = 32
 function tile(name, paint) {
   const cv = new Canvas(TILE, TILE, [255, 255, 255, 255])
@@ -129,18 +158,36 @@ function tile(name, paint) {
   return cv.save(`tile_${name}.png`)
 }
 const grey = (v) => [v, v, v, 255]
+// short soft strokes running down, the way fur lies: the cats' coats
+function fur(cv, r, lo = 222) {
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) cv.px(x, y, grey(lo + 14 + Math.floor(r() * 10)))
+  for (let i = 0; i < 70; i++) {
+    const x = Math.floor(r() * TILE)
+    const y = Math.floor(r() * TILE)
+    const len = 2 + Math.floor(r() * 3)
+    const v = r() < 0.6 ? lo - 6 + Math.floor(r() * 10) : 255
+    for (let k = 0; k < len; k++) cv.px((x + (k > 1 && r() < 0.3 ? 1 : 0)) % TILE, (y + k) % TILE, grey(v))
+  }
+}
 const tiles = [
+  tile('fur', (cv, r) => fur(cv, r)),
+  // a tabby's mackerel stripes: dark wavy bands across the tile (round a sitting cat, as its stripes run)
+  tile('tabby', (cv, r) => {
+    fur(cv, r)
+    for (let x = 0; x < TILE; x++) {
+      const wob = Math.sin((x / TILE) * Math.PI * 2) * 1.6 + Math.sin((x / TILE) * Math.PI * 6 + 1) * 0.7
+      for (const [y0, w] of [[5, 4], [21, 3]])
+        for (let k = 0; k < w + (r() < 0.3 ? 1 : 0); k++) {
+          const y = Math.round(y0 + wob + k)
+          const v = 118 + Math.floor(r() * 26)
+          cv.px(x, (y + TILE) % TILE, grey(v))
+        }
+    }
+  }),
   tile('skin', (cv, r) => {
-    // a river stone: mostly even, with scattered darker and lighter flecks
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) cv.px(x, y, grey(236 + Math.floor(r() * 14)))
     for (let i = 0; i < 26; i++) cv.px(r() * TILE, r() * TILE, grey(196 + Math.floor(r() * 22)))
     for (let i = 0; i < 16; i++) cv.px(r() * TILE, r() * TILE, grey(255))
-    for (let i = 0; i < 5; i++) {
-      const x = Math.floor(r() * TILE)
-      const y = Math.floor(r() * TILE)
-      cv.rect(x, y, 2, 1, grey(204))
-      cv.px(x, y + 1, grey(214))
-    }
   }),
   tile('fabric', (cv, r) => {
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) cv.px(x, y, grey(((x >> 1) + (y >> 1)) % 2 ? 236 : 212 + Math.floor(r() * 10)))
@@ -149,15 +196,6 @@ const tiles = [
   tile('leather', (cv, r) => {
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) cv.px(x, y, grey(222 + Math.floor(r() * 26)))
     for (let i = 0; i < 36; i++) cv.px(r() * TILE, r() * TILE, grey(184 + Math.floor(r() * 20)))
-    for (let i = 0; i < 4; i++) {
-      let x = Math.floor(r() * TILE)
-      let y = Math.floor(r() * TILE)
-      for (let k = 0; k < 6; k++) {
-        cv.px(x % TILE, y % TILE, grey(190))
-        x += r() < 0.5 ? 1 : 0
-        y += 1
-      }
-    }
   }),
   tile('metal', (cv, r) => {
     for (let y = 0; y < TILE; y++) {
@@ -169,10 +207,6 @@ const tiles = [
   tile('plastic', (cv, r) => {
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) cv.px(x, y, grey(240 + Math.floor(r() * 10)))
     for (let i = 0; i < 10; i++) cv.px(r() * TILE, r() * TILE, grey(224))
-  }),
-  tile('paper', (cv, r) => {
-    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) cv.px(x, y, grey(238 + Math.floor(r() * 14)))
-    for (let i = 0; i < 12; i++) cv.rect(Math.floor(r() * TILE), Math.floor(r() * TILE), 2, 1, grey(222))
   }),
   tile('wood', (cv, r) => {
     for (let x = 0; x < TILE; x++) {
@@ -190,50 +224,85 @@ const tiles = [
 // ── the sheet: pictures and labels ────────────────────────────────────────
 const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/dj/layout.json'), 'utf8'))
 const RAW = path.join(ROOT, 'assets-src/art/raw')
-const PUB = path.join(ROOT, 'public/art')
-fs.mkdirSync(PUB, { recursive: true })
-const SLEEVES = ['medipack', 'swandive', 'secret', 'tank', 'block', 'lever', 'crystal', 'butler', 'valley', 'boulder']
 const A = (c, a = 255) => [...c, a]
 const art = []
+const missing = []
 function label(name, w, h, paint) {
   const cv = new Canvas(w, h, [0, 0, 0, 0])
   paint(cv, rng(name.length * 131 + w * 17 + h))
   art.push({ name, cv })
   return cv
 }
-// one of the image model's pictures, cut down to w x h. `crop` is [left, top, width, height] as fractions.
-async function picture(name, file, w, h, { crop, sat = 1.1 } = {}) {
-  let img = sharp(path.join(RAW, file + '.png')).removeAlpha()
-  if (crop) {
-    const m = await img.metadata()
+// one of the image model's pictures, cut down to w x h. `crop` is [left, top, width, height] as fractions, or
+// 'alpha' for the box round its solid pixels. `alpha` keeps its transparency (a fence, the moon). A picture not
+// drawn yet is a flat stand-in in `stand` colour.
+async function picture(name, file, w, h, { crop, sat = 1.1, alpha = false, stand = 0x6a6a72 } = {}) {
+  const src = path.join(RAW, file + '.png')
+  if (!fs.existsSync(src)) {
+    missing.push(file)
+    return label(name, w, h, (cv, r) => {
+      cv.rect(0, 0, w, h, A(hex(stand), alpha ? 160 : 255))
+      cv.frame(0, 0, w, h, A(hex(stand).map((v) => v * 0.7)))
+      cv.grain(r, 0.12)
+    })
+  }
+  let img = sharp(src)
+  if (!alpha) img = img.removeAlpha()
+  const m = await img.metadata()
+  if (crop === 'alpha') {
+    const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    let [x0, y0, x1, y1] = [info.width, info.height, 0, 0]
+    for (let y = 0; y < info.height; y++)
+      for (let x = 0; x < info.width; x++)
+        if (data[(y * info.width + x) * 4 + 3] > 128) {
+          x0 = Math.min(x0, x)
+          y0 = Math.min(y0, y)
+          x1 = Math.max(x1, x)
+          y1 = Math.max(y1, y)
+        }
+    img = img.extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 })
+  } else if (crop) {
     img = img.extract({ left: Math.round(crop[0] * m.width), top: Math.round(crop[1] * m.height), width: Math.round(crop[2] * m.width), height: Math.round(crop[3] * m.height) })
   }
   const data = await img.resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).sharpen({ sigma: 0.7 }).modulate({ saturation: sat }).ensureAlpha().raw().toBuffer()
   const cv = new Canvas(w, h)
   cv.d.set(data)
+  if (alpha) for (let i = 3; i < cv.d.length; i += 4) cv.d[i] = cv.d[i] > 128 ? 255 : 0 // hard edges, as the console had them
   art.push({ name, cv })
   return cv
 }
 
-await picture('wall_block', 'wall-block', 64, 64)
-await picture('wall_cracked', 'wall-cracked', 64, 64)
-await picture('wall_glyph', 'wall-glyph', 128, 128)
-await picture('floor', 'floor', 64, 64)
-await picture('sand', 'sand', 64, 64)
-await picture('pillar', 'pillar', 96, 144)
-await picture('sarcophagus', 'sarcophagus', 192, 72, { crop: [0, 0.2, 1, 0.58] })
-await picture('gold', 'gold', 32, 32)
-await picture('crate', 'crate', 64, 64)
-await picture('speaker', 'speaker', 64, 96)
-await picture('door', 'door', 96, 144)
-await picture('bandage', 'bandage', 32, 32)
-await picture('flyer', 'flyer', 48, 72, { sat: 1.2 })
-await picture('mural', 'mural', 240, 160)
+// The rooftop. Sizes are what a console would have spent: a wall or floor block is 64 pixels.
+await picture('roof-floor', 'roof-floor', 64, 64, { stand: 0x4f5e52 })
+await picture('parapet', 'parapet', 64, 64, { stand: 0x7a7a78 })
+await picture('fence', 'fence', 64, 64, { alpha: true, stand: 0x9a9ea4 })
+await picture('tank-panel', 'tank-panel', 64, 64, { stand: 0x8aa0b4 })
+await picture('crate-side', 'crate-side', 64, 40, { stand: 0xb0b0b0, sat: 0.6 })
+await picture('plywood', 'plywood', 64, 64, { stand: 0xb48a58 })
+await picture('ac-front', 'ac-front', 64, 64, { stand: 0xcab89a })
+await picture('vending', 'vending', 64, 96, { stand: 0xc83a32 })
+await picture('stair-door', 'stair-door', 64, 96, { stand: 0x6f6f70 })
+await picture('stair-wall', 'stair-wall', 64, 64, { stand: 0xa48c6c })
+await picture('flyers', 'flyers', 96, 64, { stand: 0xd04a90, sat: 1.15 })
+await picture('shrine', 'shrine', 64, 64, { stand: 0x6a4a32 })
+await picture('banner', 'banner', 192, 64, { stand: 0xe8e4da, sat: 1.0 })
+await picture('city-a', 'city-a', 96, 144, { stand: 0x232a44 })
+await picture('city-b', 'city-b', 96, 144, { stand: 0x262a3c })
+await picture('city-c', 'city-c', 96, 144, { stand: 0x1e2440, sat: 1.25 })
+await picture('sky', 'sky', 192, 128, { stand: 0x0e1638, sat: 1.0 })
+await picture('moon', 'moon', 64, 64, { alpha: true, crop: 'alpha', stand: 0xeee6c8, sat: 1.0 })
+await picture('train-side', 'train-side', 96, 64, { stand: 0x8a8e94 })
+await picture('towel', 'towel', 48, 48, { stand: 0xe85a9a })
+await picture('speaker', 'speaker', 64, 96, { stand: 0x2a2a2e })
+// the tomb's wooden crate, without its painted border: the planks and the brace, for the record box
+await picture('crate', 'crate', 64, 64, { crop: [0.12, 0.12, 0.76, 0.76], stand: 0x9a7448 })
+// record sleeves, if any have been drawn (assets-src/art/raw/sleeve-<id>.png): a deck's label can show one
+const SLEEVES = fs.existsSync(RAW) ? fs.readdirSync(RAW).filter((f) => /^sleeve-.+\.png$/.test(f)).map((f) => f.slice(7, -4)) : []
 for (const id of SLEEVES) await picture(`sleeve_${id}`, `sleeve-${id}`, 32, 32, { sat: 1.2 })
 
 const C = {
   panel: hex(0x22242b), strip: hex(0x2b2e37), edge: hex(0x14151a), line: hex(0x3d404b), ink: hex(0x0c0c10), print: hex(0xc9ccd6), dim: hex(0x7d808c),
-  white: hex(0xf4f1e8), silver: hex(0xb4b7be), silverDark: hex(0x8c8f97), red: hex(0xd8382e), green: hex(0x4be06a), amber: hex(0xf2b33a), teal: hex(0x35c4b5), gold: hex(0xe0b04a),
+  white: hex(0xf4f1e8), silver: hex(0xb4b7be), silverDark: hex(0x8c8f97), red: hex(0xd8382e), green: hex(0x4be06a), amber: hex(0xf2b33a), teal: hex(0x35c4b5), gold: hex(0xe0b04a), pink: hex(0xff5aa8),
 }
 const PXM = 200 // the gear is printed at 200 pixels to the metre
 
@@ -306,7 +375,7 @@ const PXM = 200 // the gear is printed at 200 pixels to the metre
     const t = Math.round(LAYOUT.xfader.travel * PXM)
     cv.rect(mid - t - 3, xy - 1, t * 2 + 7, 3, A(C.ink))
     for (let k = -2; k <= 2; k++) cv.rect(mid + Math.round((k * t) / 2), xy + 3, 1, k ? 2 : 3, A(k ? C.dim : C.white))
-    centred(cv, 'MONOLITH', mid + 1, H - 6, A(C.gold), small)
+    centred(cv, 'NYA-900', mid + 1, H - 6, A(C.pink), small)
     cv.grain(r, 0.05)
   })
 }
@@ -381,6 +450,14 @@ label('vinyl', 64, 64, (cv, r) => {
       cv.px(x, y, [v, v, v + 3, 255])
     }
 })
+// the label on a record until a sleeve is chosen: pink paper, a black paw print, the spindle hole
+label('sleeve_blank', 32, 32, (cv) => {
+  cv.disc(16, 16, 16, 16, A(hex(0xf06aa8)))
+  cv.disc(16, 16, 14.5, 14.5, A(hex(0xff8cc0)))
+  cv.disc(16, 19, 5.2, 4.4, A(C.ink))
+  for (const [x, y] of [[10, 12.5], [14, 9.5], [18, 9.5], [22, 12.5]]) cv.disc(x, y, 1.9, 2.3, A(C.ink))
+  cv.disc(16, 16, 1.3, 1.3, A(hex(0x2a1420)))
+})
 // knob caps from above: a pointer line that points away from the DJ at noon
 for (const [name, cap, rim] of [['knob_dark', 0x33353d, 0x15161a], ['knob_teal', 0x2aa79a, 0x12534d], ['knob_red', 0xb5372f, 0x561712], ['knob_amber', 0xd09a2c, 0x62440c]])
   label(name, 16, 16, (cv) => {
@@ -398,177 +475,131 @@ label('cone', 32, 32, (cv, r) => {
       cv.px(x, y, [v, v, v, 255])
     }
 })
-// fire: four frames side by side, each 16 x 32
-label('flame', 64, 32, (cv, r) => {
-  for (let f = 0; f < 4; f++) {
-    const lean = (r() - 0.5) * 5
-    const tall = 22 + r() * 9
-    for (let y = 0; y < 32; y++) {
-      const h = (31 - y) / tall // 0 at the base, 1 at the tip
-      if (h > 1) continue
-      const half = 6.5 * Math.sin(Math.PI * Math.min(1, h * 0.55 + 0.45)) ** 1.4 * (1 - h * 0.25) + (r() - 0.5) * 1.6
-      const cx = 8 + lean * h * h + Math.sin(h * 7 + f * 1.7) * 1.2
-      for (let x = 0; x < 16; x++) {
-        const k = Math.abs(x + 0.5 - cx) / Math.max(half, 0.01)
-        if (k > 1) continue
-        const heat = (1 - k) * (1 - h * 0.85)
-        const c = heat > 0.55 ? [255, 244, 190] : heat > 0.32 ? [255, 196, 64] : heat > 0.14 ? [244, 122, 30] : [196, 52, 22]
-        cv.px(f * 16 + x, y, [...c, 255])
-      }
-    }
-  }
-})
-// a small medipack, drawn as the flat sprite it always was
-label('medipack', 24, 20, (cv) => {
-  cv.rect(2, 5, 20, 14, A(hex(0xe9e4d6)))
-  cv.rect(2, 16, 20, 3, A(hex(0xbcb6a6)))
-  cv.frame(1, 4, 22, 16, A(hex(0x3a342c)))
-  cv.rect(7, 1, 10, 4, A(hex(0x8b2a22)))
-  cv.frame(6, 0, 12, 5, A(hex(0x3a342c)))
-  cv.rect(10, 7, 4, 10, A(hex(0xd1322a)))
-  cv.rect(7, 10, 10, 4, A(hex(0xd1322a)))
-})
-// the cloth hung on the front of the booth
-label('banner', 96, 20, (cv, r) => {
+// the cloth on the front of the table
+label('table_sign', 96, 20, (cv, r) => {
   cv.rect(0, 0, 96, 20, A(hex(0x16131c)))
-  cv.frame(1, 1, 94, 18, A(C.gold))
-  centred(cv, 'DJ MONOLITH', 48, 6, A(hex(0xf2c85a)))
-  cv.rect(15, 14, 66, 1, A(hex(0xa5452b)))
+  cv.frame(1, 1, 94, 18, A(C.pink))
+  centred(cv, 'DJ MOMO', 48, 6, A(hex(0xfff2f8)))
+  for (const x of [8, 88]) {
+    cv.disc(x, 11, 3, 2.6, A(C.pink))
+    for (const dx of [-3, -1, 1, 3]) cv.px(x + dx, 6 + (Math.abs(dx) === 3 ? 1 : 0), A(C.pink))
+  }
   cv.grain(r, 0.1)
 })
+// a cat's eye, its iris: yellow-green, lighter round the middle, a dark rim, fine streaks out from the centre
+label('iris', 32, 32, (cv, r) => {
+  for (let y = 0; y < 32; y++)
+    for (let x = 0; x < 32; x++) {
+      const dx = x + 0.5 - 16
+      const dy = y + 0.5 - 16
+      const d = Math.hypot(dx, dy) / 16
+      if (d > 1) continue
+      const a = Math.atan2(dy, dx)
+      const streak = 0.06 * Math.sin(a * 23 + Math.sin(a * 7) * 2) + (r() - 0.5) * 0.05
+      const t = Math.min(1, d)
+      // centre a warm yellow, out to green, the edge nearly black
+      let c = [212 - 60 * t, 226 - 14 * t, 70 - 30 * t]
+      if (d > 0.84) c = c.map((v) => v * 0.35)
+      cv.px(x, y, A(c.map((v) => Math.max(0, Math.min(255, v * (1 + streak))))))
+    }
+  cv.disc(16, 16, 4.5, 4.5, A([236, 236, 128], 120)) // a lighter ring round the pupil
+})
+// a beer crate from above: the rim and the grid of bottle cells (grey: the vertex colour makes it yellow, red or blue)
+label('crate-top', 40, 32, (cv, r) => {
+  cv.rect(0, 0, 40, 32, A([196, 196, 196]))
+  cv.frame(0, 0, 40, 32, A([236, 236, 236]))
+  cv.frame(1, 1, 38, 30, A([224, 224, 224]))
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) cv.rect(3 + i * 7 + 1, 3 + j * 7 + 1, 5, 5, A([58, 58, 62]))
+  cv.grain(r, 0.08)
+})
+// a mirror ball's facets: small squares of glass in different greys
+label('mirror', 32, 32, (cv, r) => {
+  for (let j = 0; j < 8; j++)
+    for (let i = 0; i < 8; i++) {
+      const v = 70 + Math.floor(r() * 170)
+      const tint = r() < 0.15 ? [v * 0.8, v * 0.9, v] : [v, v, v]
+      cv.rect(i * 4, j * 4, 4, 4, A(tint))
+      cv.rect(i * 4, j * 4, 4, 1, A([40, 40, 46]))
+      cv.rect(i * 4, j * 4, 1, 4, A([40, 40, 46]))
+      if (r() < 0.1) cv.px(i * 4 + 2, j * 4 + 2, A([255, 255, 255]))
+    }
+})
+// a lattice tower's face: two legs, a horizontal at the top and the bottom, an X between; transparent elsewhere
+label('lattice', 32, 32, (cv) => {
+  const c = A([236, 236, 236])
+  cv.rect(0, 0, 3, 32, c)
+  cv.rect(29, 0, 3, 32, c)
+  cv.rect(0, 0, 32, 2, c)
+  cv.rect(0, 30, 32, 2, c)
+  for (let k = 0; k < 32; k++) {
+    cv.rect(k, k, 2, 1, c)
+    cv.rect(31 - k, k, 2, 1, c)
+  }
+})
+// neon on the city's roofs, in katakana: a bright core, a coloured glow round it, on a dark board
+function neon(name, chars, col, { scale = 1, latin = false } = {}) {
+  const g = 7 * scale
+  const n = [...chars].length
+  const w = latin ? width(chars, { scale }) + 8 : n * (g + scale) - scale + 8
+  const h = g + 8
+  label(name, w, h, (cv) => {
+    cv.rect(0, 0, w, h, A(hex(0x0b0a12)))
+    cv.frame(0, 0, w, h, A(hex(0x24222e)))
+    const core = new Canvas(w, h)
+    if (latin) text(core, chars, 4, 4, A([255, 255, 255]), { scale })
+    else [...chars].forEach((ch, i) => kana(core, ch, 4 + i * (g + scale), 4, A([255, 255, 255]), scale))
+    const lit = (x, y) => core.get(x, y)[3] > 0
+    const c = hex(col)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        if (lit(x, y)) cv.px(x, y, A(c.map((v) => Math.min(255, v * 0.35 + 175))))
+        else if (lit(x - 1, y) || lit(x + 1, y) || lit(x, y - 1) || lit(x, y + 1)) cv.px(x, y, A(c))
+        else if (lit(x - 2, y) || lit(x + 2, y) || lit(x, y - 2) || lit(x, y + 2) || lit(x - 1, y - 1) || lit(x + 1, y + 1) || lit(x - 1, y + 1) || lit(x + 1, y - 1)) cv.px(x, y, A(c.map((v) => v * 0.4)))
+      }
+  })
+}
+neon('sign-karaoke', 'カラオケ', 0x36e0e0, { scale: 2 })
+neon('sign-ramen', 'ラーメン', 0xffc23a, { scale: 2 })
+neon('sign-nya', 'ニャー', 0xff3d9a, { scale: 2 })
+neon('sign-hotel', 'ホテル', 0xff4a4a, { scale: 2 })
+neon('sign-snack', 'スナック', 0xc86bff, { scale: 2 })
+neon('sign-24h', '24H', 0x49e06a, { scale: 2, latin: true })
+neon('sign-bar', 'BAR', 0x36a0ff, { scale: 2, latin: true })
 label('white', 8, 8, (cv) => cv.rect(0, 0, 8, 8, [255, 255, 255, 255]))
 
 // shelf-pack everything into one sheet, with a gutter, and bleed each picture's own edge into the gutter
 const SW = 1024
-const SH = 512
-const sheet = new Canvas(SW, SH, [0, 0, 0, 0])
-const labels = {}
-let x = 2
-let y = 2
-let rowH = 0
-for (const { name, cv } of art.sort((a, b) => b.cv.h - a.cv.h || b.cv.w - a.cv.w)) {
-  if (x + cv.w + 2 > SW) {
-    x = 2
-    y += rowH + 4
-    rowH = 0
-  }
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
-    // (only where the picture itself is solid: a sprite's transparent edge stays transparent)
-    if (!['flame', 'medipack'].includes(name)) sheet.blit(cv, x + dx, y + dy)
-  }
-  for (let j = 0; j < cv.h; j++) for (let i = 0; i < cv.w; i++) sheet.d.set(cv.d.subarray((j * cv.w + i) * 4, (j * cv.w + i) * 4 + 4), ((y + j) * SW + x + i) * 4)
-  labels[name] = { x, y, w: cv.w, h: cv.h }
-  x += cv.w + 4
-  rowH = Math.max(rowH, cv.h)
-}
-if (y + rowH > SH) throw new Error('the sheet is full')
-await Promise.all([...tiles, sheet.save('sheet.png')])
-fs.writeFileSync(path.join(OUT, 'atlas.json'), JSON.stringify({ w: SW, h: SH, tile: TILE, labels }, null, 1))
-fs.writeFileSync(path.join(ROOT, 'src/webgl/atlas.json'), JSON.stringify({ w: SW, h: SH, labels }))
-console.log(`tiles: ${tiles.length}, pictures and labels: ${Object.keys(labels).length}, sheet used down to y=${y + rowH} of ${SH}`)
-
-// ── what the page itself shows ────────────────────────────────────────────
-// fifteen-bit colour with an ordered dither, the way the console would have stored a still
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-function console15(data, w, h, channels) {
-  for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) {
-      const o = (j * w + i) * channels
-      const t = (BAYER[(j & 3) * 4 + (i & 3)] + 0.5) / 16
-      for (let k = 0; k < 3; k++) data[o + k] = Math.min(255, Math.floor((data[o + k] / 255) * 31 + t) * (255 / 31))
-      if (channels === 4) data[o + 3] = data[o + 3] > 110 ? 255 : 0
+let SH = 512
+const pack = (H) => {
+  const labels = {}
+  let x = 2
+  let y = 2
+  let rowH = 0
+  for (const { name, cv } of art) {
+    if (x + cv.w + 2 > SW) {
+      x = 2
+      y += rowH + 4
+      rowH = 0
     }
-  return data
-}
-async function still(input, file, w, h, { fit = 'cover', position = 'centre' } = {}) {
-  const { data, info } = await input.resize(w, h, { fit, position, kernel: 'lanczos3' }).sharpen({ sigma: 0.6 }).raw().toBuffer({ resolveWithObject: true })
-  await sharp(console15(data, info.width, info.height, info.channels), { raw: { width: info.width, height: info.height, channels: info.channels } }).png({ compressionLevel: 9 }).toFile(path.join(PUB, file))
-  return info
-}
-await still(sharp(path.join(RAW, 'keyart.png')).removeAlpha(), 'title.png', 480, 320)
-const logo = await still(sharp(await sharp(path.join(RAW, 'logo.png')).trim().toBuffer()), 'logo.png', 448, null, { fit: 'inside' })
-for (const id of SLEEVES) await still(sharp(path.join(RAW, `sleeve-${id}.png`)).removeAlpha(), `sleeve-${id}.png`, 64, 64)
-await still(sharp(path.join(RAW, 'flyer.png')).removeAlpha(), 'flyer.png', 160, 240)
-console.log(`title 480x320, logo ${logo.width}x${logo.height}, ${SLEEVES.length} sleeves -> public/art`)
-
-// ── the pointer: his own hand ─────────────────────────────────────────────
-// Three drawings (open, about to pinch, closed), cut down to 32 pixels square, which is as large as a
-// browser will let a pointer be everywhere on the page, and the same again at twice the size for
-// sharp screens. They are cut with one frame, so the hand stays where it is as it opens and closes.
-// Writes the pictures to public/art and the rules that use them to src/cursor.css.
-{
-  const HANDS = ['open', 'point', 'grab']
-  const SIZE = 32
-  const raws = []
-  const box = { x0: Infinity, y0: Infinity, x1: 0, y1: 0 }
-  for (const name of HANDS) {
-    const { data, info } = await sharp(path.join(RAW, `cursor-${name}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-    for (let y = 0; y < info.height; y++)
-      for (let x = 0; x < info.width; x++)
-        if (data[(y * info.width + x) * 4 + 3] > 128) {
-          box.x0 = Math.min(box.x0, x)
-          box.y0 = Math.min(box.y0, y)
-          box.x1 = Math.max(box.x1, x)
-          box.y1 = Math.max(box.y1, y)
-        }
-    raws.push({ name, data, info })
+    labels[name] = { x, y, w: cv.w, h: cv.h }
+    x += cv.w + 4
+    rowH = Math.max(rowH, cv.h)
   }
-  const side = Math.max(box.x1 - box.x0, box.y1 - box.y0) + 1
-  const INK = [11, 8, 16]
-  const hands = {}
-  for (const { name, data, info } of raws) {
-    // the same square out of each, from the top left corner of all three together
-    const w = Math.min(side, info.width - box.x0)
-    const h = Math.min(side, info.height - box.y0)
-    const cut = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
-      .extract({ left: box.x0, top: box.y0, width: w, height: h })
-      .extend({ right: side - w, bottom: side - h, background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .resize(SIZE, SIZE, { kernel: 'lanczos3' })
-      .raw()
-      .toBuffer()
-    const px = new Uint8ClampedArray(cut)
-    const solid = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && px[(y * SIZE + x) * 4 + 3] >= 128
-    const out = new Uint8ClampedArray(SIZE * SIZE * 4)
-    for (let y = 0; y < SIZE; y++)
-      for (let x = 0; x < SIZE; x++) {
-        if (!solid(x, y)) continue
-        const o = (y * SIZE + x) * 4
-        // a hard edge, a dark line all the way round it, and the console's fifteen-bit colour inside
-        const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1)
-        for (let k = 0; k < 3; k++) out[o + k] = edge ? INK[k] : Math.round((px[o + k] / 255) * 31) * (255 / 31)
-        out[o + 3] = 255
-      }
-    hands[name] = out
-    const img = () => sharp(Buffer.from(out.buffer), { raw: { width: SIZE, height: SIZE, channels: 4 } })
-    await img().png({ compressionLevel: 9 }).toFile(path.join(PUB, `cursor-${name}.png`))
-    await img().resize(SIZE * 2, SIZE * 2, { kernel: 'nearest' }).png({ compressionLevel: 9 }).toFile(path.join(PUB, `cursor-${name}-2x.png`))
-  }
-  // the point of the pointer: the tip of the open hand, the part of it nearest the top left corner
-  let hot = [0, 0]
-  let best = Infinity
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (hands.open[(y * SIZE + x) * 4 + 3] && x + y < best) [best, hot] = [x + y, [x + 1, y + 1]]
-  const rule = (selector, name, fallback) => {
-    const at = `${hot[0]} ${hot[1]}, ${fallback}`
-    const one = `url(/art/cursor-${name}.png)`
-    const set = (fn) => `${fn}(${one} 1x, url(/art/cursor-${name}-2x.png) 2x)`
-    // (the question put to the browser is only whether it can read such a line, so no real picture is named
-    // in it: Vite rewrites the addresses in the rules for wherever the page is served from, but not in a question)
-    const can = (fn) => `(cursor: ${fn}(url(a.png) 1x, url(b.png) 2x) 0 0, auto)`
-    return [
-      `${selector} {\n  cursor: ${one} ${at};\n}`,
-      // (on a sharp screen, the same picture at twice the size: said separately, so that a browser which does not know how keeps the line above)
-      `@supports ${can('image-set')} {\n  ${selector} {\n    cursor: ${set('image-set')} ${at};\n  }\n}`,
-      `@supports ${can('-webkit-image-set')} and (not ${can('image-set')}) {\n  ${selector} {\n    cursor: ${set('-webkit-image-set')} ${at};\n  }\n}`,
-    ].join('\n')
-  }
-  const css = [
-    '/* Written by scripts/textures.mjs. The pointer is his own hand, drawn by the image model (assets-src/art/raw/cursor-*.png):',
-    '   open as it moves about, about to pinch over anything that can be pressed or turned, closed while it holds. */',
-    rule('html', 'open', 'auto'),
-    rule('button,\n#canvas.over,\n.wake', 'point', 'pointer'),
-    rule('#canvas.held,\nbutton:active', 'grab', 'grabbing'),
-    '',
-  ].join('\n')
-  fs.writeFileSync(path.join(ROOT, 'src/cursor.css'), css)
-  console.log(`pointer: 3 hands at ${SIZE} and ${SIZE * 2} pixels, its point at ${hot.join(',')} -> public/art, src/cursor.css`)
+  return { labels, used: y + rowH, fits: y + rowH + 2 <= H }
 }
+art.sort((a, b) => b.cv.h - a.cv.h || b.cv.w - a.cv.w)
+let packed = pack(SH)
+if (!packed.fits) packed = pack((SH = 1024))
+if (!packed.fits) throw new Error('the sheet is full')
+const sheet = new Canvas(SW, SH, [0, 0, 0, 0])
+const CLEAR = ['fence', 'moon', 'lattice'] // a picture with see-through parts keeps a see-through edge
+for (const { name, cv } of art) {
+  const { x, y } = packed.labels[name]
+  if (!CLEAR.includes(name)) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) sheet.blit(cv, x + dx, y + dy)
+  for (let j = 0; j < cv.h; j++) for (let i = 0; i < cv.w; i++) sheet.d.set(cv.d.subarray((j * cv.w + i) * 4, (j * cv.w + i) * 4 + 4), ((y + j) * SW + x + i) * 4)
+}
+await Promise.all([...tiles, sheet.save('sheet.png', { palette: true })])
+fs.writeFileSync(path.join(OUT, 'atlas.json'), JSON.stringify({ w: SW, h: SH, tile: TILE, labels: packed.labels }, null, 1))
+fs.writeFileSync(path.join(ROOT, 'src/webgl/atlas.json'), JSON.stringify({ w: SW, h: SH, labels: packed.labels }))
+console.log(`tiles: ${tiles.length}, pictures and labels: ${art.length}, sheet ${SW}x${SH} used down to y=${packed.used}`)
+if (missing.length) console.log(`not drawn yet, stand-ins used: ${missing.join(', ')}`)
