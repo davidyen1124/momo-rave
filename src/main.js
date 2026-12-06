@@ -430,19 +430,25 @@ function happenings() {
 const chapter = $('[data-chapter]')
 const track = $('[data-track]')
 const folio = $('[data-folio]')
-let shownHud = ''
+// each part is rewritten only when what it shows has changed: the page number turns every few bars, the record
+// only on a mix (and the sleeve picture is not fetched again with every page)
+let shownPage = ''
+let shownTrack = ''
 function hud() {
   const rec = env.record
-  const key = `${brain.state.records}|${rec?.id}|${cut.page}|${env.deck}`
-  if (key === shownHud) return
-  shownHud = key
-  const n = Math.max(1, brain.state.records)
-  chapter.innerHTML = `第${n}話<small>p.${cut.page + 1}</small>`
-  if (rec) {
-    const k = engine.decks[env.deck]
-    track.innerHTML = `<img src="${asset(`art/sleeve-${rec.id}.jpg`)}" alt="" /><span>${rec.title}</span><i>${FAMILY[rec.family]} · ${Math.round(k.bpm)} BPM · DECK ${env.deck}</i>`
-  } else track.textContent = 'Momo is choosing a record…'
-  folio.textContent = cut.page + 1
+  const page = `${brain.state.records}|${cut.page}`
+  if (page !== shownPage) {
+    shownPage = page
+    chapter.innerHTML = `第${Math.max(1, brain.state.records)}話<small>p.${cut.page + 1}</small>`
+    folio.textContent = cut.page + 1
+    renderRecords() // (the next record is chosen between mixes: its tag in the box is checked with each page)
+  }
+  const k = rec && engine.decks[env.deck]
+  const now = rec ? `${rec.id}|${env.deck}|${Math.round(k.bpm)}` : ''
+  if (now === shownTrack) return
+  shownTrack = now
+  if (rec) track.innerHTML = `<img src="${asset(`art/sleeve-${rec.id}.jpg`)}" alt="" /><span>${rec.title}</span><i>${FAMILY[rec.family]} · ${Math.round(k.bpm)} BPM · DECK ${env.deck}</i>`
+  else track.textContent = 'Momo is choosing a record…'
   renderRecords()
 }
 
@@ -628,7 +634,6 @@ function records(open) {
   sheet.hidden = !open
   recordsButton.setAttribute('aria-expanded', String(open))
   if (open) {
-    shownHud = ''
     renderRecords()
     list.querySelector('button')?.focus({ preventScroll: true })
   }
