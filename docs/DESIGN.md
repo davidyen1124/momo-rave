@@ -94,6 +94,9 @@ yellow-green eyes, pink nose with a black smudge, navy collar with a gold bell. 
 rebuilt for this rig: body, head (nods, turns to the crate, looks at the crowd), ears (twitch), eyes (blink; pupils
 widen on a drop, the way an excited cat's do), an open mouth for a meow, a tail that keeps time, and front legs as
 rigid PS1 pieces (upper, fore, paw) that `src/dj/puppet.js` stands up with two-bone reach, as the original did.
+He is one of the crowd, only bigger and standing: their cartoon build (a cat's trunk, a little wider at the chest, the
+head a little big), cut as coarsely, with thin front legs and round paws (David, 2026-12-06: "can you just make it
+look like the crowd cat?", of the boss-cat build he had, a bell of a trunk with sausage arms).
 
 ## The music (Suno)
 

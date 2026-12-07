@@ -33,6 +33,7 @@ things the site no longer has.
 - [ ] A page turned less than ~12 s after the last (6 s after a drop's splash) (`npm run check` plays both records through the director; David, 2026-12-06)
 - [ ] A slanted gutter that carries on as the gutter of the tier below, a "+" of gutters, tier lines leaning both ways (`npm run check`, every template at every size; `npm run layouts` to look)
 - [ ] Momo sitting, or a stool under him: he stands at the decks on his hind legs, feet on the stage (David, 2026-12-06)
+- [ ] Momo built unlike the crowd cats: a bloated trunk, thick legs, sausage arms, a smooth skin while theirs is coarse (he is one of them, bigger and standing; David, 2026-12-06)
 - [ ] A cover that stands still once the roof has loaded (it is the game running: Momo, the crowd, the lights, the camera), a band across it, a volume number on it (David, 2026-12-06)
 - [ ] The cover not turning on Start, or turning blank (it keeps its last live frame; on the iPhone the turn must be seen, not a still that vanishes)
 - [ ] Empty paper below or beside the panels, upright or sideways, on the iPhone or either Duo screen, before or after turning it (David, 2026-12-06)

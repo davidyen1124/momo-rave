@@ -15,7 +15,7 @@ Every Blender goes through `blender.sh` (one Blender on the Mac at a time, `-t 0
 | file | what |
 | --- | --- |
 | `build_rave.py` | the roof, the stage and gear, the stairwell, shrine, AC units, laundry, bulbs, city, railway, tower, sky, moon; places Momo and the cats; bakes the light; exports |
-| `momo/dj.py`, `momo/djpose.py` | Momo from MomoPrime's PS1 Momo, standing at the decks on his hind legs, cut into rigid pieces |
+| `momo/dj.py`, `momo/djpose.py` | Momo from MomoPrime's PS1 Momo, standing at the decks on his hind legs, built and cut the way the crowd cats are (their cartoon build, a few hundred triangles a piece, thin front legs), only bigger |
 | `cats/poses.py`, `cats/crowd.py` | the crowd (six kinds, Zoomies coats), the sleeper and the watcher |
 | `kit.py` | Geo and the primitives |
 | `preview.py` | renders the GLB the way stage.js shades it (EEVEE), and the sight check |
@@ -60,23 +60,28 @@ cloth hangs across its front between the stacks with the lit DJ MOMO sign on it 
 
 | node | parent | pivot (world) | userData | tris |
 | --- | --- | --- | --- | --- |
-| `body` | momo | (0, 0.52, -0.13), his haunches | | 2058 |
-| `leg_l`, `leg_r` | momo | on the stage under each hip (+-0.36, 0, 0.12) | kind 'leg', hip 0.52 (pivot to hip) | 330, 272 |
-| `head` | body | (0, 1.43, -0.07), the neck | | 1632 |
-| `ear_l`, `ear_r` | head | ear roots (+-0.35, 1.97, 0.15) | kind 'ear' | 187, 179 |
-| `eye_l`, `eye_r` | head | (+-0.19, 1.76, 0.31) | kind 'eye' | 86 |
+| `body` | momo | (0, 0.52, -0.14), his haunches | | 794 |
+| `leg_l`, `leg_r` | momo | on the stage under each hip (+-0.26, 0, 0.05) | kind 'leg', hip 0.52 (pivot to hip) | 163, 113 |
+| `head` | body | (0, 1.56, -0.09), the neck | | 868 |
+| `ear_l`, `ear_r` | head | ear roots (+-0.29, 2.00, 0.09) | kind 'ear' | 89, 123 |
+| `eye_l`, `eye_r` | head | (+-0.16, 1.83, 0.22) | kind 'eye' | 86 |
 | `pupil_l`, `pupil_r` | eye | on the eye | kind 'pupil' | 10 |
 | `mouth` | head | | kind 'mouth', hidden: true | 16 |
-| `phones` | head | (0, 1.78, -0.05); cups at x +-0.39, band top 2.11 | kind 'phones' | 448 |
-| `bell` | body | (0, 1.30, 0.25), where it hangs | kind 'bell' | 164 |
+| `phones` | head | (0, 1.85, -0.07); cups at x +-0.32, band top 2.11 | kind 'phones' | 448 |
+| `bell` | body | (0, 1.44, 0.21), where it hangs | kind 'bell' | 142 |
 | `tail_1` > `tail_2` > `tail_3` | body | each piece's root | kind 'tail' | 60, 60, 96 |
-| `arm_l_upper`, `arm_r_upper` | momo | shoulders (+-0.52, 1.30, -0.04) | kind 'bone', length 0.6, shoulder (momo's own space) | 112 |
-| `arm_l_fore`, `arm_r_fore` | momo | elbows, 0.6 below | kind 'bone', length 0.6 | 96 |
-| `hand_l`, `hand_r` | momo | wrists, 1.2 below | kind 'hand', reach 0.2 | 358 |
+| `arm_l_upper`, `arm_r_upper` | momo | shoulders (+-0.345, 1.40, -0.06), found as a crowd cat's are | kind 'bone', length 0.6, shoulder (momo's own space) | 60 |
+| `arm_l_fore`, `arm_r_fore` | momo | elbows, 0.6 below | kind 'bone', length 0.6 | 60 |
+| `hand_l`, `hand_r` | momo | wrists, 1.2 below | kind 'hand', reach 0.2 | 260 |
 
-Arm pieces hang straight down (-y) from their pivots, as in the tomb; puppet.js stands them up. The left upper arm
-carries the end of the left shoulder's black patch. Paws: white mittens, toes forward, pink beans on the palm (-z).
-Sizes: seat 0.52, chin 1.41, eyes 1.76, crown 2.09, ear tips 2.39. Total 6705 triangles.
+Arm pieces hang straight down (-y) from their pivots, as in the tomb; puppet.js stands them up. They are six-sided
+tubes, 0.1 thick at the shoulder and 0.085 at the elbow, as thin for him as a crowd cat's are for it. The left upper
+arm carries the end of the left shoulder's black patch. Paws: white mittens, toes forward, pink beans on the palm (-z).
+His build is the crowd's (poses.py Posed: the trunk kept at 0.82 of its height, widened 0.32 at the chest, head 1.4),
+scaled so his crown is at 2.09; the headphones, collar, bell and drawn mouth are scaled with his head. (Until
+2026-12-06 he was a boss cat: a bell of a trunk 1.7 wide, legs 40% thicker, arms 0.165 thick, 6705 triangles. David:
+"why it looks so weird, can you just make it look like the crowd cat?")
+Sizes: seat 0.52, chin 1.54, eyes 1.83, crown 2.09, ear tips 2.33. Total 3924 triangles.
 
 ### The crowd
 
@@ -138,16 +143,16 @@ z ~ -13, the elevated line at z -22 (deck y -3.0), the red and white tower at (-
 
 | group | tris |
 | --- | --- |
-| Momo | 6705 |
-| roof (static) | 5090 |
+| Momo | 3924 |
+| roof (static) | 5028 |
 | gear and moving parts | 2896 |
 | city | 2604 |
 | crowd prototypes (14) | 11,628 (827-838 each) |
 | sleeper, watcher | 676, 700 |
 | sky, moon, train | 240, 14, 108 |
-| **total** | **30,669**, 2.17 MB (sheet 118 KB, JSON 265 KB) |
+| **total** | **27,826**, 2.09 MB |
 
-239 nodes, 276 primitives. The page multiplies the crowd: 26 SPOTS + 3 perches = 29 cats on the roof (~24k
+241 objects. The page multiplies the crowd: 26 SPOTS + 3 perches = 29 cats on the roof (~24k
 triangles), about 55k drawn per view.
 
 ## Sight check (preview.py)
