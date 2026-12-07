@@ -58,22 +58,20 @@
   </head>
   <body>
     <div class="cover-wrap" data-cover-wrap>
-      <!-- the cover of volume one: the painting, the name, and the band round the bottom with one thing to press -->
+      <!-- the cover of volume one: the game itself, drawn live under it (main.js), with this still as the first paint;
+           the name over the top, and over the bottom one line and one thing to press -->
       <section class="cover" data-cover>
         <picture class="cover-art">
           <source media="(min-aspect-ratio: 9/10)" srcset="/art/keyart-l.jpg" />
           <img src="/art/keyart-p.jpg" alt="Momo, a white cat with black patches and big headphones, at two turntables on a rooftop under a full moon; a crowd of cats waves glow sticks." />
         </picture>
         <header class="cover-head">
-          <span class="volume" aria-hidden="true"><b>1</b><small>VOL.</small></span>
           <h1 class="logo" aria-label="Momo Rave"><span aria-hidden="true"><i style="--dy:-3%;--s:0.900">M</i><i style="--dy:-1%;--s:1.100">O</i><i style="--dy:1%;--s:1.075">M</i><i style="--dy:3%;--s:1.050">O</i></span><span aria-hidden="true"><i style="--dy:-2%;--s:1.025">R</i><i style="--dy:0%;--s:1.000">A</i><i style="--dy:2%;--s:0.975">V</i><i style="--dy:-3%;--s:0.950">E</i></span></h1>
           <p class="subtitle" lang="ja">屋上ねこ集会</p>
         </header>
-        <footer class="obi">
-          <i class="obi-bar" data-boot-bar aria-hidden="true"></i>
-          <p class="obi-ja" lang="ja">今夜も屋上で、ニャーニャー。</p>
-          <p class="obi-en">Momo the cat DJs the rooftop all night. <b>Sound on.</b></p>
-          <button class="start" data-start disabled><span data-start-label>Loading the roof…</span></button>
+        <footer class="cover-foot">
+          <p class="cover-line">Momo the cat DJs the rooftop all night. <b>Sound on.</b></p>
+          <button class="start" data-start disabled><i class="start-bar" data-boot-bar aria-hidden="true"></i><span data-start-label>Loading the roof…</span></button>
         </footer>
       </section>
     </div>

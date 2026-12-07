@@ -5,6 +5,10 @@
 import * as THREE from 'three'
 
 export const SHOTS = {
+  // the cover of the volume, live before the set: from among the second row of cats, below his eyes, so he stands
+  // up over the decks with the lights and the moon behind him and the crowd's sticks along the bottom. main.js
+  // sizes the lens and shifts it so that he sits between the name and the band, and drifts it a little
+  cover: { pos: [-0.3, 0.9, 6.8], look: [0, 1.7, 0.2], fov: 30, span: 3, yaw: [-0.12, 0.12], pitch: [-0.04, 0.04], zoom: [0.94, 1.06], tall: { pos: [-0.4, 0.7, 6.6], look: [0, 1.75, 0.2], span: 2.6 } },
   // the camera every streamed set has: in front and a little above, wide enough for both decks
   front: { pos: [0, 2.5, 6.6], look: [0, 1.42, 0.4], fov: 35, span: 4.6, yaw: [-0.6, 0.6], pitch: [-0.08, 0.2], zoom: [0.8, 1.25] },
   // Momo from the waist up, over the desk
@@ -77,6 +81,7 @@ export class View {
     this.yaw = 0
     this.pitch = 0
     this.zoom = 1
+    this.shift = 0 // the lens shifted down by this much of the picture's height (the subject lower, not looked down on)
     this.seed = Math.random() * 100
     this.pos = new THREE.Vector3()
     this.look = new THREE.Vector3()
@@ -112,6 +117,9 @@ export class View {
     c.up.copy(this.up)
     c.lookAt(this.look)
     c.fov = this.fov
+    // (a view offset sets the camera's aspect from its full size: given in the panel's own shape, it keeps it)
+    if (this.shift) c.setViewOffset(c.aspect, 1, 0, -this.shift, c.aspect, 1)
+    else if (c.view) c.clearViewOffset()
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
   }

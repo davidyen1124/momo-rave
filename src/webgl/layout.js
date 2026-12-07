@@ -138,8 +138,11 @@ export function frame(W, H, safe = { top: 0, right: 0, bottom: 0, left: 0 }) {
     margin = { top: s.top + 34, bottom: s.bottom + 58, left: s.left + 10, right: s.right + 10 }
     gutterH = Math.max(8, Math.min(16, W * 0.026))
   } else if (H < 460) {
+    // a phone on its side: the panels to a thin paper edge all round, under the home bar and past the camera island
+    // the way a film fills the screen, and the controls up in the top margin with the chapter (David, 2026-12-06: no
+    // empty paper; Safari's safe areas on both sides were bands of it)
     cls = 'short'
-    margin = { top: s.top + 26, bottom: s.bottom + 8, left: s.left + 10, right: s.right + 70 }
+    margin = { top: s.top + 34, bottom: 8, left: 12, right: 12 }
     gutterH = 8
   } else {
     cls = 'landscape'

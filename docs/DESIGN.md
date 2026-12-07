@@ -19,11 +19,17 @@ sound effects that land on the beat.
 ## The first ten seconds
 
 1. The page opens on a **manga volume cover**, drawn by the game itself (David, 2026-12-06: no image_gen on the
-   cover, the card or the icons; the game's PS1 and manga look everywhere). The cover is the game's Momo standing
-   at two turntables with a paw up, the moon and lasers behind him, and the crowd's paws and glow sticks in front,
-   all in focus lines. Over it, **MOMO RAVE** is lettered like the page's sound effects, with 屋上ねこ集会 under it.
-   One line: "Momo the cat DJs the rooftop all night. Sound on." One button: **Start the set**.
-2. Press it and the cover **turns like a page** (right to left, the way manga is read) onto page 1: a wide panel of
+   cover, the card or the icons; the game's PS1 and manga look everywhere). The cover is the game **running live**
+   before the music does (David, 2026-12-06, after Momo Daiko's opening): Momo standing at two turntables with the
+   first record in his headphones, nodding to it at half time with a paw up, and every few bars a paw to the cup to
+   listen, head tilted; the crowd's glow sticks held up and swaying, the lights, lasers and moon moving, the focus
+   lines redrawn a few times a second, the camera drifting a few degrees. The picture fills the screen to every edge
+   (no band, no volume number). Over the top, **MOMO RAVE** is lettered like the page's sound effects, with 屋上ねこ集会
+   under it; over the bottom, one line in a narration box ("Momo the cat DJs the rooftop all night. Sound on.") and
+   one button, **Start the set**, which fills with pink while the roof and the first record load. A still of the
+   cover is the first paint, and dissolves into the live picture once it is drawn.
+2. Press it and the cover, its last live frame kept on it, **turns like a page** (right to left, the way manga is
+   read) onto page 1: a wide panel of
    the rooftop under the moon, then Momo's paw pulling a record from the crate (シュッ), the needle dropping (ポトッ),
    a crowd cat's ears pricking (ピクッ). The first beat lands and the page gets its first ドン.
 
@@ -133,9 +139,13 @@ throws an arm up (チリン). The mirror ball turns; the bulbs chase on the beat
 | Size | Page |
 |---|---|
 | Phone portrait 402×712 | one tall page, 2–4 panels stacked/slanted; margin strip with 5 controls; narration inside panels |
-| Phone landscape 874×340 | one wide strip of 2–3 tall panels; controls on the right margin |
+| Phone landscape 874×340 | one wide strip of 2–3 tall panels to a thin paper edge on every side (under the home bar and past the camera island, as a film fills the screen); the controls at the right end of the top margin, beside the chapter and the record |
 | Duo outer 382×580 / 594×368 | like the phone |
 | Duo inner 669×866 / 951×584, narrow 1024×768 | a page with 3–5 panels |
+
+Every shape: the page is laid out for the page area it has now, looked at every frame (a phone turned, Safari's bars,
+a Duo opened), never for the one it had at load; no paper below or beside the panels but the margins that hold the
+chapter line and the controls (David, 2026-12-06).
 | Laptop 1512×826, short 1280×640/1440×700, wide 1920×1080 | a spread: 3–6 panels across the whole width |
 
 ## Look rules

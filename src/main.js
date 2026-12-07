@@ -75,8 +75,90 @@ async function firstRecord() {
   }
 }
 let retry = false
-await Promise.race([document.fonts.load('400 1em "Dela Gothic One"', 'ドン'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {})
-firstRecord()
+// (the lettering's typeface first, or soon anyway: the cover goes on moving meanwhile)
+Promise.race([document.fonts.load('400 1em "Dela Gothic One"', 'ドン'), new Promise((r) => setTimeout(r, 2500))])
+  .catch(() => {})
+  .then(firstRecord)
+
+// ── the cover, alive ───────────────────────────────────────────────────────────────────────
+// The cover is the game itself, running before the music does (David, 2026-12-06, after Momo Daiko's opening):
+// Momo at the decks with the first record in his headphones, nodding to it at half time with a paw up, and every
+// few bars a paw to the cup to listen; the cats with their sticks up, swaying; the lights, the lasers and the moon;
+// the camera drifting a little. The still on the cover is there only until the first live picture is drawn, and
+// the picture is frozen onto the cover when it turns.
+const coverEl = $('[data-cover]')
+const coverHead = $('.cover-head')
+const coverLine = $('.cover-line')
+const cover = { live: false, t: 0, beat: 0, bpm: (brain.first?.bpm || 156) / 2, at: new THREE.Vector3(), drawn: 0 }
+const coverDecks = { A: brain.first.id, B: (CRATE.find((r) => r.id !== brain.first.id) || brain.first).id }
+const kick = (b) => Math.exp(-(b % 1) * 5)
+page.show('calm', { full: 'cover', instant: true })
+function coverStep(dt) {
+  cover.t += dt
+  cover.beat += dt * (cover.bpm / 60)
+  const beat = cover.beat
+  const p = kick(beat)
+  // six bars with his paw up, two listening
+  const listen = Math.floor(beat / 4) % 8 >= 6
+  const { l, r } = puppet.arms
+  if (listen) puppet.cup('r', r.goal)
+  else puppet.air('r', 0.03 + 0.05 * p, r.goal)
+  stage.deckPoint('A', 'edge', l.goal)
+  const ease = Math.min(1, dt * 8)
+  r.flat += ((listen ? 0 : -1) - r.flat) * ease
+  l.flat += (1 - l.flat) * ease
+  r.speed = l.speed = 7
+  puppet.update(dt, { beat, energy: 0.35, gaze: listen ? 'desk' : 'room', tilt: listen ? -1 : 0 })
+  for (const d of ['A', 'B']) stage.setDeck(d, { loaded: true, sleeve: coverDecks[d], playing: true, rate: 1, progress: 0.3, needle: 1 }, dt)
+  stage.setMeter('A', 0.5 + 0.3 * p)
+  stage.setMeter('B', 0.35 + 0.25 * p)
+  stage.setMeter('M', 0.55 + 0.3 * p)
+  // the room as in a breakdown with the lights up: sticks held high and swayed together, the lasers on
+  stage.update(dt, { beat, energy: 0.92, section: 'break', sticks: 0, low: 0.1 + 0.2 * p })
+}
+function coverDraw(dt) {
+  const pn = page.panels[0]
+  if (!pn) return
+  const v = pn.view
+  // the lens: Momo from his raised paw to the crowd's sticks (about two metres) fills the clear band between the name and
+  // the line over the bottom, at least as wide as the shot needs, and his face a little below the middle of it
+  const H = window.innerHeight
+  const top = coverHead.getBoundingClientRect().bottom
+  const line = coverLine.getBoundingClientRect()
+  const clear = Math.max(80, (line.height ? line.top : startButton.getBoundingClientRect().top) - top - 8)
+  const dist = v.pos.distanceTo(v.look)
+  const tall = 2 * Math.atan((2.1 * H) / clear / (2 * dist))
+  const wide = 2 * Math.atan(v.s.span / (2 * dist * (pn.box.w / pn.box.h)))
+  v.fov = THREE.MathUtils.radToDeg(Math.max(tall, wide))
+  v.shift = (top + clear * 0.47) / H - 0.5
+  if (!reduced.matches) {
+    v.orbit(Math.sin(cover.t * 0.21) * 0.08, Math.sin(cover.t * 0.13 + 1) * 0.025)
+    v.dolly(1 + 0.025 * Math.sin(cover.t * 0.15))
+  }
+  // focus lines round his head, redrawn a few times a second
+  Object.assign(pn.fx, { focus: 0.85, hold: true, boil: 3, at: momoAt(pn), radius: Math.min(pn.box.w, pn.box.h) * 0.3 })
+  page.render(dt)
+  // the first live picture: the still goes
+  if (!cover.live && ++cover.drawn > 1) {
+    cover.live = true
+    coverEl.classList.add('live')
+  }
+}
+// let the lights come up and the paws find their places before the first picture
+for (let i = 0; i < 90; i++) coverStep(1 / 30)
+// the frame on the screen now, kept on the cover as it turns
+function freezeCover() {
+  if (!cover.live) return
+  coverDraw(0)
+  // (at the page's size in points: a phone's three pixels to a point would make it nine times the work, for a
+  // picture that is about to turn away)
+  const still = document.createElement('canvas')
+  still.width = window.innerWidth
+  still.height = window.innerHeight
+  still.className = 'cover-still'
+  still.getContext('2d').drawImage(canvas, 0, 0, still.width, still.height)
+  coverEl.prepend(still)
+}
 
 // ── margins ────────────────────────────────────────────────────────────────────────────────
 function margins() {
@@ -84,15 +166,19 @@ function margins() {
   const m = s.margin
   html.dataset.shape = s.cls
   const set = (k, v) => html.style.setProperty(k, Math.round(v) + 'px')
-  set('--ml', m.left)
-  set('--mr', s.cls === 'short' ? m.right : m.right)
-  set('--hh', s.cls === 'short' ? 20 : 24)
-  set('--ht', Math.max(2, m.top - (s.cls === 'short' ? 23 : 31)))
+  // on its side the page runs into the safe areas, but the lettering in its top margin keeps clear of the screen's
+  // round corners, and the controls sit at its right end with the record's name stopping short of them
+  const short = s.cls === 'short'
+  const ml = short ? Math.max(m.left, s.insets.left * 0.6) : m.left
+  const mr = short ? Math.max(m.right, s.insets.right * 0.6) : m.right
+  set('--ml', ml)
+  set('--mr', mr)
+  set('--hh', short ? 28 : 24)
+  set('--ht', Math.max(2, m.top - (short ? 31 : 31)))
+  set('--hr', mr + (short ? $('[data-controls]').offsetWidth + 12 : 0))
   set('--cb', Math.max(4, m.bottom - (s.cls === 'portrait' ? 50 : 44)))
   set('--fb', Math.max(4, m.bottom - 30))
   set('--fl', m.left)
-  set('--cr', 8 + Math.max(0, m.right - 70))
-  set('--ct', m.top)
 }
 margins()
 window.addEventListener('resize', () => {
@@ -148,11 +234,14 @@ function begin() {
     return firstRecord()
   }
   if (started || startButton.disabled) return
+  freezeCover()
   started = true
+  stage.events.length = 0
   unsilence()
   ctx.resume().catch(() => {})
   begunAt = performance.now()
   $('#app').hidden = false
+  margins() // (the controls have a width now, for the top margin on a phone on its side)
   page.show('calm', { instant: true, index: 0, flip: false })
   director.laid(ctx.currentTime, 'calm')
   ink.repage()
@@ -237,6 +326,7 @@ function setMode(m, cam) {
   mode = m
   if (cam) fullCam = cam
   html.classList.toggle('full', mode === 'full')
+  margins()
   $('[data-auto]').setAttribute('aria-pressed', String(mode === 'auto'))
   $('[data-full]').setAttribute('aria-pressed', String(mode === 'full'))
   for (const b of document.querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', String(mode === 'full' && b.dataset.cam === fullCam))
@@ -438,11 +528,23 @@ function hud() {
 let last = performance.now()
 let odd = false
 let shownBleed = false
+let marginsFor = -1
 function frame(t) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.1, (t - last) / 1000)
   last = t
-  if (!started) return
+  page.fit()
+  if (page.resizes !== marginsFor) {
+    marginsFor = page.resizes
+    margins()
+    ink.repage()
+  }
+  if (!started) {
+    coverStep(dt)
+    odd = !odd
+    if (!odd) coverDraw(dt * 2)
+    return
+  }
   prompt()
   if (ctx.state === 'running' && ctx.currentTime < 0.05 && performance.now() - begunAt > 3500) ink.narrate('Waiting for a sound device to answer…', { seconds: 4 })
   sim(dt)
@@ -461,8 +563,6 @@ function frame(t) {
   hud()
 }
 requestAnimationFrame(frame)
-// one picture of the roof behind the cover, so that the turn shows a page and not paper
-stage.update(0.016, env)
 
 // ── touching the page ────────────────────────────────────────────────────────────────────────
 const LABEL = { trim: 'TRIM', hi: 'HI', mid: 'MID', low: 'LOW', filter: 'FILTER', fader: 'FADER', cue: 'CUE', pitch: 'PITCH', play: 'START / STOP' }

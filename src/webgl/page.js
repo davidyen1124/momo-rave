@@ -77,6 +77,7 @@ const panelFragment = /* glsl */ `
   uniform float uDim;       // the room going grey while the sound is held back
   uniform float uTime;
   uniform float uSeed;
+  uniform float uBoil;     // how many times a second the hand-drawn lines are drawn again
   uniform vec3 uPaper;
   uniform float uNight;
   varying vec2 vPx;
@@ -115,7 +116,7 @@ const panelFragment = /* glsl */ `
       float a = atan(q.y, q.x) / 6.2831853 + 0.5;
       float n = 240.0;
       float k = floor(a * n);
-      float jitter = floor(uTime * 12.0);
+      float jitter = floor(uTime * uBoil);
       float h1 = hash(vec2(k, uSeed + jitter));
       float h2 = hash(vec2(k * 1.7, uSeed + 3.1 + jitter));
       float r0 = uFocusR * (0.85 + 1.1 * h2);
@@ -195,16 +196,20 @@ export function createPage(renderer, stage) {
     return { top: parseFloat(s.paddingTop) || 0, right: parseFloat(s.paddingRight) || 0, bottom: parseFloat(s.paddingBottom) || 0, left: parseFloat(s.paddingLeft) || 0 }
   }
 
+  let insets = { top: 0, right: 0, bottom: 0, left: 0 }
+  let resizes = 0 // how many times the page has been laid out for a new size: main.js redoes the margins after one
   function resize() {
+    resizes++
     W = window.innerWidth
     H = window.innerHeight
+    insets = safe()
     pr = Math.min(window.devicePixelRatio || 1, 2)
     renderer.setPixelRatio(pr)
     renderer.setSize(W, H, false)
     renderer.domElement.style.width = W + 'px'
     renderer.domElement.style.height = H + 'px'
     pixel = Math.max(1, Math.round((H * pr) / LINES)) / pr
-    const f = frame(W, H, safe())
+    const f = frame(W, H, insets)
     cls = f.cls
     Object.assign(margin, f.margin)
     gutterH = f.gutterH
@@ -252,6 +257,7 @@ export function createPage(renderer, stage) {
             uDim: { value: 0 },
             uTime: { value: 0 },
             uSeed: { value: 0 },
+            uBoil: { value: 12 },
             uPaper: { value: PAPER },
             uNight: { value: 0 },
           },
@@ -424,6 +430,7 @@ export function createPage(renderer, stage) {
       u.uFlowAng.value = fx.flowAng || 0
       u.uTone.value = fx.tone || 0
       u.uFlash.value = fx.flash
+      u.uBoil.value = fx.boil || 12
       if (fx.focus > 0) {
         const at = fx.at ? stage.toScreen(fx.at, p.view.camera, p.box, sp) : { x: p.cx, y: p.cy }
         u.uFocusC.value.set(at.x, at.y)
@@ -446,13 +453,29 @@ export function createPage(renderer, stage) {
     return null
   }
 
+  // The page area can change without a resize event that comes in time: a phone turned (Safari reports the size
+  // before it has settled), its bars coming and going, a Duo opened or folded. So it is also looked at every frame,
+  // and the safe areas every half second, and the page laid out again the moment either is not what it was laid
+  // out for; a page never keeps paper below it that it does not use (David, 2026-12-06).
+  let looked = 0
+  function fit() {
+    let changed = window.innerWidth !== W || window.innerHeight !== H
+    if (!changed && ++looked % 15 === 0) {
+      const s = safe()
+      changed = s.top !== insets.top || s.right !== insets.right || s.bottom !== insets.bottom || s.left !== insets.left
+    }
+    if (changed) resize()
+    return changed
+  }
   window.addEventListener('resize', resize)
+  window.visualViewport?.addEventListener('resize', fit)
   resize()
   return {
     show,
     focus,
     render,
     resize,
+    fit,
     panelAt,
     get panels() {
       return panels
@@ -466,8 +489,11 @@ export function createPage(renderer, stage) {
     get bleed() {
       return bleed
     },
+    get resizes() {
+      return resizes
+    },
     get size() {
-      return { W, H, pixel, pr, cls, margin, border }
+      return { W, H, pixel, pr, cls, margin, border, insets }
     },
     set dim(v) {
       dim = v

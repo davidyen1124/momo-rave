@@ -28,7 +28,7 @@ npm run gen          # texture paintings with Codex image_gen (assets-src/art/ma
 | `src/webgl/stage.js` | The rooftop: loads `rave.glb`, the PS1 shader, lights, crowd (cloned from prototypes), beams, fireworks, the train and door; `draw(camera, target)` photographs it into one panel's picture |
 | `src/webgl/layout.js` | The koma-wari: page templates per screen shape (portrait, landscape, short) and mood as slanted guillotine cuts in degrees, the margins and gutters; `npm run check` lays every one out at every size against the rules in References/LAYOUT.md, `npm run layouts` draws them all (.qa/layouts.png) |
 | `src/director.js` | When the page turns: on a bar line, at least 8 bars after the last page, a 4-bar splash on a drop (`npm run check` plays both records through it) |
-| `src/webgl/page.js` | The manga page: lays out layout.js's templates in reading order, each panel a render target at console resolution, composited on paper with ink borders, screentone, focus and speed lines |
+| `src/webgl/page.js` | The manga page: lays out layout.js's templates in reading order, each panel a render target at console resolution, composited on paper with ink borders, screentone, focus and speed lines; looks at the page area every frame (`fit`) and lays out again when it changes |
 | `src/webgl/shots.js` | The cameras a panel can be: where each stands, what it looks at, how far it may be turned |
 | `src/ink.js` | HTML lettering over the panels: katakana sound effects with English glosses, narration boxes, balloons |
 | `src/dj/brain.js` | What Momo decides: the next record (a visitor's pick first), every mix and trick planned in bars on the beat maps |
@@ -47,6 +47,10 @@ generator's account name, which never goes on the page). A new song: put the MP3
 `npm run songs` on it, read the bar table it prints, and fix a section in the JSON by hand if it is wrong.
 
 ## The cover, the card and the icons
+
+The cover on the page is the game itself, live (`main.js`, "the cover, alive": the `cover` camera in `shots.js`, its
+lens sized and shifted every frame so Momo sits between the name and the line over the bottom; `View.shift` is that
+lens shift). The stills below are only its first paint, and the social card and the icons.
 
 They are photographs of the game, not paintings. The roof, Momo and the crowd are drawn by the game's own renderer
 and page, and the name is lettered like the page's sound effects. `scripts/cover/` is a tool page for the dev server
