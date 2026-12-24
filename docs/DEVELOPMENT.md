@@ -12,12 +12,21 @@ npm install
 npm run dev          # http://localhost:5290 (needs the songs in local/songs, see below)
 npm run build        # dist/, with the songs copied in (tags stripped); fails if a song is missing
 npm run preview      # http://localhost:5291, the build
-npm run deploy       # build, then vercel deploy --prod (project momo-rave)
 npm run songs -- local/songs/<id>.mp3 --title "Title" --family A|B|C|D [--parapara]   # beat map → src/tracks/<id>.json
 npm run model        # textures + Blender → public/models/rave.glb (assets-src/blender/README.md)
 npm run art          # cover (from its renders), record labels and the paw pointer → public/art
 npm run meta         # icons, favicon and the social card from their renders
 npm run gen          # texture paintings with Codex image_gen (assets-src/art/manifest.mjs) → assets-src/art/raw
+```
+
+## Publishing
+
+A push to `main` builds the site and publishes it to GitHub Pages at <https://davidyen1124.github.io/momo-rave/>
+(`.github/workflows/deploy.yml`). The songs come from the repo's draft release `songs`, which visitors can't see. After
+adding or changing a song, build once and upload the copies without tags:
+
+```sh
+gh release upload songs dist/songs/*.mp3 --clobber
 ```
 
 ## How it fits together

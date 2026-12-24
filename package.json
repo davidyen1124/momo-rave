@@ -10,7 +10,6 @@
     "dev": "vite --port 5290 --strictPort",
     "build": "vite build",
     "preview": "vite preview --port 5291 --strictPort",
-    "deploy": "npm run build && vercel deploy dist --prod --yes --project momo-rave",
     "gen": "node scripts/gen.mjs",
     "textures": "node scripts/textures.mjs",
     "model": "node scripts/textures.mjs && assets-src/blender/blender.sh -P build_rave.py -- ../../public/models/rave.glb",

@@ -52,7 +52,7 @@ function songs() {
 }
 
 export default defineConfig({
-  base: '/',
+  base: './', // GitHub Pages serves it from /momo-rave/
   plugins: [songs()],
   build: { target: 'es2022', assetsInlineLimit: 0, sourcemap: false },
   server: { host: true },

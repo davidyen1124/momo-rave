@@ -28,7 +28,8 @@ plan, made while that plan is active. See Suno's help pages on
 ## How the files were got
 
 Each song came through Suno's own **Download** button, as an MP3. That used the Free plan's two permitted downloads. Nothing was
-captured from the player's stream. The files stay out of git, in `local/songs/` (`.gitignore`). `npm run build` copies them into
+captured from the player's stream. The files stay out of git, in `local/songs/` (`.gitignore`). Copies without
+tags are in a draft release that only the publish job can read. `npm run build` copies them into
 `dist/songs/` with their ID3 tags stripped, because the tags carry the Suno account name, which never goes on the page.
 
 ## How two songs make a set

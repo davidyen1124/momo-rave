@@ -2,7 +2,7 @@
 
 ![A manga page drawn live: four slanted panels of a low-polygon Tokyo rooftop at night. Momo, a white cat with a black cap and headphones, throws a paw up at two turntables under a banner reading 猫の集会, while green lasers cross the sky and a crowd of cats waves glow sticks.](docs/readme/screenshot.jpg)
 
-**<https://momo-rave.vercel.app>** (sound on)
+**<https://davidyen1124.github.io/momo-rave/>** (sound on)
 
 Momo the cat DJs a rooftop party for the neighbourhood's cats, and the night is drawn as a manga while it happens:
 panels cut on the phrase, screentone and speed lines, katakana sound effects on the beat, a full-page splash on the
@@ -19,9 +19,10 @@ kept, and the place, the page, the music and the characters are new.
 npm install
 npm run dev       # http://localhost:5290, needs the songs in local/songs
 npm run build     # dist/, songs copied in with their tags stripped
-npm run deploy    # build, then vercel deploy --prod
 ```
 
-The songs are not in git. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the songs, the beat maps, the 3D model
+A push to `main` publishes the site to GitHub Pages (`.github/workflows/deploy.yml`).
+
+The songs are not in git, so a clone builds only once you add your own. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the songs, the beat maps, the 3D model
 and the art; [docs/DESIGN.md](docs/DESIGN.md) is what the page is meant to be; [docs/MUSIC.md](docs/MUSIC.md) is
 where the music came from and what it may be used for.

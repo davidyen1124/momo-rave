@@ -1,6 +1,5 @@
 node_modules
 dist
-.vercel
 qa
 assets-src/ref/youtube
 assets-src/art/logs
