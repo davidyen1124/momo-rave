@@ -1,28 +1,63 @@
-# MOMO RAVE 屋上ねこ集会
+# 屋上ねこ集会 · Momo Rave
 
-![A manga page drawn live: four slanted panels of a low-polygon Tokyo rooftop at night. Momo, a white cat with a black cap and headphones, throws a paw up at two turntables under a banner reading 猫の集会, while green lasers cross the sky and a crowd of cats waves glow sticks.](docs/readme/screenshot.jpg)
+**[▶ Get up on the roof: davidyen1124.github.io/momo-rave](https://davidyen1124.github.io/momo-rave/)** (sound on, the
+neighbours will manage)
 
-**<https://davidyen1124.github.io/momo-rave/>** (sound on)
+![Momo the cat, seen from behind at two turntables, holds one paw up to a rooftop full of cats waving glow sticks. The caption says: one paw in the air.](docs/readme/cover.jpg)
 
-Momo the cat DJs a rooftop party for the neighbourhood's cats, and the night is drawn as a manga while it happens:
-panels cut on the phrase, screentone and speed lines, katakana sound effects on the beat, a full-page splash on the
-drop. Inside each panel it is 1996: a low-polygon roof at console resolution, wobbling textures, 15-bit colour.
-Momo plays two decks and a mixer with his paws; a knob only turns while a paw is on it. Pick the next record from the
-box, tap him for a shout-out, tap a cat and it meows back.
+At night, neighbourhood cats gather in one place and sit there. Japan has a word for it, 猫の集会, the cat meeting.
+Nobody knows what the meetings are about.
 
-A remake of [tomb-raver](https://github.com/davidyen1124/tomb-raver): its PS1 renderer, deck engine and DJ brain are
-kept, and the place, the page, the music and the characters are new.
+It's this. They have a DJ.
+
+Momo plays two decks and a mixer on a Tokyo rooftop, and the night is drawn as a manga while it happens. The panels cut
+on the music, the sound effects land on the beat, and a drop gets the whole page. Inside every panel it is still 1996:
+chunky cats, wobbly walls and not many colours.
+
+## How to read it
+
+Right to left, like any manga. The big letters are the music.
+
+| It says | It means | What's going on |
+| --- | --- | --- |
+| ポトッ | DROP | The needle goes down. The meeting is in session. |
+| ノリノリ | GROOVING | A tabby has made up its mind about this record. |
+| ゴゴゴ | RUMBLE | Something is coming. Momo has one paw on the filter. |
+| ドドン | BA-BOOM | It came. |
+| ニャー | MEOW | You tapped a cat. |
+| キュッ | SQUEAK | You stopped the record. Everybody saw you. |
+| シーン | SILENCE | Yes, manga has a sound effect for silence. |
+
+| Page 2: calm | Page 4: suspicious | Page 38: a normal Thursday |
+| --- | --- | --- |
+| ![Three panels: a tabby with a glow stick, Momo at the mixer, the moon](docs/readme/groove.jpg) | ![Speed lines, a turntable and a close-up of Momo's enormous eyes](docs/readme/build.jpg) | ![Four slanted panels, green lasers, and a cat with a glow stick on its nose](docs/readme/screenshot.jpg) |
+
+## House rules
+
+- **He's really mixing.** A knob only turns while a paw is on it. You can grab one too, and he'll have to work with
+  what you leave him.
+- **RECORDS** lets you ask for a song. He'll play it when he's ready. He's a cat.
+- Tap Momo for a shout-out. Tap anyone in the crowd and they'll answer, small cats higher, big cats lower.
+- Tap a panel to fill the page with it. **FULL** gives you one camera and the whole screen, keys 1 to 5 change seats, and
+  4 is the view from behind his ears.
+- One cat is asleep on an air conditioner. It gets up for the drop, has a look, and goes back to sleep. Aim to be that
+  cat.
 
 ## Run it
 
 ```sh
 npm install
-npm run dev       # http://localhost:5290, needs the songs in local/songs
-npm run build     # dist/, songs copied in with their tags stripped
+npm run dev       # http://localhost:5290
+npm run check     # the page layouts and the pacing
+npm run build
 ```
 
-A push to `main` publishes the site to GitHub Pages (`.github/workflows/deploy.yml`).
+The songs aren't in this repo, so a fresh clone is a very quiet rave until you put your own in `local/songs`
+([how](docs/DEVELOPMENT.md)). Pushing `main` publishes the site to GitHub Pages.
 
-The songs are not in git, so a clone builds only once you add your own. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the songs, the beat maps, the 3D model
-and the art; [docs/DESIGN.md](docs/DESIGN.md) is what the page is meant to be; [docs/MUSIC.md](docs/MUSIC.md) is
-where the music came from and what it may be used for.
+It's a remake of [tomb-raver](https://github.com/davidyen1124/tomb-raver). The 1996 renderer, the decks and the DJ's
+brain came from there. The rooftop, the manga and the cats are new.
+
+More: [development notes](docs/DEVELOPMENT.md) · [design](docs/DESIGN.md) · [where the music came from](docs/MUSIC.md)
+
+*The meeting is every night. Minutes are not kept.*
