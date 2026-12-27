@@ -1,12 +1,12 @@
 // What Momo knows. He chooses the next record (a visitor's pick first), and plans each mix the way the
-// tutorials teach it (docs/REFERENCES.md): the new record let go sixteen bars before the change, on a phrase;
+// tutorials teach it (docs/REFERENCES.md): the new record let go eight to sixteen bars before the change, on a phrase;
 // eight bars in the headphones; eight bars coming up with half its low taken out; the basses swapped on the
 // one; then the old record dissolved, out by the one, or thrown into an echo. Records too far apart in tempo
 // to blend are echoed out and the next one dropped clean. Between mixes: a reverb in a breakdown, a filter
 // wound up through a build and let go on the drop, a paw in the air.
 // Everything here is a plan in bars, against the records' beat maps. hands.js carries it out, one paw at a time.
 import * as THREE from 'three'
-import { CRATE, FAMILY, fetchRecord, release } from '../audio/tracks.js'
+import { CRATE, fetchRecord, release } from '../audio/tracks.js'
 
 const BAR = 16 // sixteenths
 
@@ -67,14 +67,11 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     let pool = CRATE.filter((r) => r !== cur && !recent.includes(r.id))
     if (!pool.length) pool = CRATE.filter((r) => r !== cur)
     if (!pool.length) return cur
-    // the night starts slow
-    if (!cur) {
-      const slow = pool.filter((r) => r.bpm < 130)
-      return pick(slow.length ? slow : pool)
-    }
+    // the night starts with one of the slower records
+    if (!cur) return pick([...pool].sort((a, b) => a.bpm - b.bpm).slice(0, Math.ceil(pool.length / 2)))
     const near = pool.filter((r) => blends(r, cur))
     // mostly a record that can be blended, a little faster if anything; now and then a jump, and the jump is
-    // mostly up a gear: city pop, future bass, para para, J-core, then back down to the start of the night
+    // mostly up a gear: para para, denpa, J-core, then back down to the start of the night
     if (near.length && rand() > 0.2) {
       const w = near.map((r) => Math.exp(-Math.abs(r.bpm - cur.bpm - 2) / 3))
       let x = rand() * w.reduce((a, b) => a + b, 0)
@@ -84,7 +81,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     if (!far.length) return pick(pool)
     const up = far.filter((r) => r.bpm > cur.bpm).sort((a, b) => a.bpm - b.bpm)
     if (up.length && rand() < 0.8) return pick(up.filter((r) => r.bpm - up[0].bpm < 4))
-    if (!up.length) return pick(far.filter((r) => r.bpm < 130).concat(far).slice(0, 3))
+    if (!up.length) return pick([...far].sort((a, b) => a.bpm - b.bpm).slice(0, 3))
     return pick(far)
   }
 
@@ -229,24 +226,30 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     const nd = other(pd)
     const P = decks[pd]
     const blend = blends(rec, P.record)
-    const style = !blend ? 'cut' : pick(['long', 'long', 'quick', 'echo'])
+    // a long blend lets the old record run on for eight bars after the change; one whose outro is shorter, or sung
+    // (map.tail), has to go
+    const tail = P.record.tail ?? P.record.bars - P.record.cue.outro
+    const style = !blend ? 'cut' : pick(!tail ? ['quick'] : tail < 8 ? ['quick', 'echo'] : ['long', 'long', 'quick', 'echo'])
+    // two singers never sing at once: the new record is let go so many bars before the change that its first words
+    // (map.voice) fall on the change: eight bars, twelve or sixteen
+    const lead = Math.max(8, Math.min(16, rec.voice ?? 16))
     // the change: beat one of the outgoing record's outro, or a later phrase if that has gone by (the record
     // goes round its last eight bars meanwhile)
     let T = P.record.cue.outro * BAR
     const pos = P.posAt(engine.ctx.currentTime)
-    while ((blend ? T - 16 * BAR : T) - 184 < pos) T += 8 * BAR
+    while ((blend ? T - lead * BAR : T) - 184 < pos) T += 8 * BAR
     const p = on(P)
     const nh = handFor(nd)
     const ph = handFor(pd)
-    const S = blend ? T - 16 * BAR : T // where the new record is let go, in the old record's sixteenths
-    // a record he has played tonight already comes back differently: let go sixteen bars before its first drop,
-    // so that the drop lands on the change instead of the intro
+    const S = blend ? T - lead * BAR : T // where the new record is let go, in the old record's sixteenths
+    // a record he has played tonight already comes back differently: let go so that its first drop lands on the change
+    // instead of its first words
     const again = blend && state.history.includes(rec.id) && rec.sections.find((s) => s.name === 'drop' && s.start >= 16)
-    const k0 = again ? again.start - 16 : 0 // the bar of the new record that is let go at S
+    const k0 = again ? again.start - lead : 0 // the bar of the new record that is let go at S
     const n = on(decks[nd], S - k0 * BAR) // the same plan, on the new record's clock, for everything after it has started
     p.at(S - 180, () => {
       state.mixing = { from: pd, to: nd, style, rec, S, T }
-      say(`next: "${rec.title}" (${FAMILY[rec.family]}, ${Math.round(rec.bpm)} bpm) — ${style === 'cut' ? 'too far to blend: echo out and drop it' : again ? 'again, its drop on the change' : style === 'long' ? 'a long blend' : style === 'quick' ? 'out by the one' : 'an echo out'}`)
+      say(`next: "${rec.title}" (${rec.family}, ${Math.round(rec.bpm)} bpm) — ${style === 'cut' ? 'too far to blend: echo out and drop it' : again ? 'again, its drop on the change' : style === 'long' ? 'a long blend' : style === 'quick' ? 'out by the one' : 'an echo out'}`)
     })
     if (again)
       n.at(T, (t) => {
@@ -258,12 +261,14 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
 
     if (blend) {
       p.lane(`${nd}.low`, S - 120, S - 114, 0.25, { tag: `takes half the low out of ${nd}` })
-      p.lane(`${nd}.mid`, S - 108, S - 104, 0.43, { tag: `trims ${nd}'s mid` })
+      // (coming back it is let go mid-song, singing: its mid stays out until the old record has stopped singing)
+      p.lane(`${nd}.mid`, S - 108, S - 104, again ? 0.16 : 0.43, { tag: again ? `takes the voice out of ${nd}` : `trims ${nd}'s mid` })
       p.lane(`${nd}.hi`, S - 98, S - 94, 0.43, { tag: `and its top` })
       p.lane(`${nd}.cue`, S - 88, S - 86, 1, { tag: `cues ${nd} in the headphones`, pri: 3 })
       p.lane(`${nd}.pitch`, S - 80, S - 62, matchPitch(pd, nd), { tag: `matches deck ${nd} to ${Math.round(P.bpm)}` })
       // one hand on the record, the other on a headphone cup, listening for the one
-      p.pose(ph, S - 56, S + 92, at.cup(ph), { flat: 0, tag: 'one ear in the headphones' })
+      const listen = Math.min(92, lead * BAR - 64)
+      p.pose(ph, S - 56, S + listen, at.cup(ph), { flat: 0, tag: 'one ear in the headphones' })
       p.at(S - 54, () => (state.tilt = ph === 'l' ? 1 : -1))
       p.pose(nh, S - 44, S + 1, at.edge(nd), { pri: 3, tag: `holds ${nd} on its first beat` })
       p.ahead(S, (time) => {
@@ -272,11 +277,12 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
         timers.push({ clock: wall, s: wall.posAt(time), fn: () => desk.set(`${nd}.play`, 1) })
         say(`lets go of "${rec.title}" on the phrase`, 'start')
       })
-      // eight bars of checking it against the other: a finger on the rim, now and then
-      for (const s of [24, 56, 88]) n.pose(nh, S + s, S + s + 5, at.rim(nd), { tag: 'a finger on the rim', grace: 1 })
-      n.at(S + 94, () => (state.tilt = 0))
+      // checking it against the other, if there is time: a finger on the rim, now and then
+      const up = lead * BAR - 128 // where it starts to come up: eight bars before the change
+      for (const s of [24, 56, 88]) if (s + 8 < up) n.pose(nh, S + s, S + s + 5, at.rim(nd), { tag: 'a finger on the rim', grace: 1 })
+      n.at(S + listen + 2, () => (state.tilt = 0))
       // eight bars of bringing it up
-      n.lane(`${nd}.fader`, S + 128, T - 30, 1, { tag: `brings ${nd} up underneath`, linear: true })
+      n.lane(`${nd}.fader`, S + Math.max(up, 4), T - 30, 1, { tag: `brings ${nd} up underneath`, linear: true })
       // the one
       if (style === 'echo') {
         n.lane('fxsel', T - 60, T - 58, pd === 'A' ? 0 : 1, { tag: `points the echo at ${pd}` })
@@ -300,7 +306,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
           n.lane(`${pd}.fader`, T + 106, T + 126, 0, { tag: `and takes ${pd} out` })
         }
       }
-      n.lane(`${nd}.mid`, T + 8, T + 12, 0.5, { tag: `${nd}'s mid back to noon` })
+      n.lane(`${nd}.mid`, again ? T - 6 : T + 8, again ? T : T + 12, 0.5, { tag: again ? `lets ${nd} sing` : `${nd}'s mid back to noon` })
       n.lane(`${nd}.hi`, T + 16, T + 20, 0.5, { tag: `and its top` })
       n.lane(`${nd}.cue`, T + 26, T + 28, 0, {})
     } else {
@@ -355,7 +361,7 @@ export function createBrain({ engine, stage, puppet, hands, desk, seed = (Math.r
     for (const id in desk.value) if (!id.endsWith('.play')) hands.expect[id] ??= desk.value[id]
     const rec = first
     const p = on(wall)
-    say(`first record: "${rec.title}" (${FAMILY[rec.family]}, ${Math.round(rec.bpm)} bpm)`)
+    say(`first record: "${rec.title}" (${rec.family}, ${Math.round(rec.bpm)} bpm)`)
     const t = fetch(p, 'A', rec, 2)
     p.lane('A.fader', t - 12, t - 2, 1, { tag: 'opens channel A', hand: 'r' })
     p.pose('l', t, t + 9, at.edge('A'), { pri: 3, tag: 'holds it on the first beat' })

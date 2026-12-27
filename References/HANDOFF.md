@@ -1,6 +1,6 @@
 # Momo Rave: handoff (2026-12-06)
 
-Files in this folder: RESEARCH.md (manga, rave, setting, PS1), EXPERIENCE.md, SOUND.md, SUNO.md, IDEAS.md (originality + 70 ideas). "[know]" = my own knowledge, unverified; everything else read on a page (URLs in the files).
+Files in this folder: RESEARCH.md (manga, rave, setting, PS1), EXPERIENCE.md, SOUND.md, IDEAS.md (originality + 70 ideas). "[know]" = my own knowledge, unverified; everything else read on a page (URLs in the files).
 
 ## 25 facts and numbers
 1. Gutters (B4 analog): **5 mm vertical (between rows), 3 mm horizontal (between side-by-side)**; Shogakukan: narrow 4-6 mm, wide 8-10 mm. Ratio about 1 : 1.5-2.5, rows wider.
@@ -25,8 +25,8 @@ Files in this folder: RESEARCH.md (manga, rave, setting, PS1), EXPERIENCE.md, SO
 20. **Title collision**: 『猫の集会』 is Shinkai's 2007 one-minute short; do not reuse that title/story.
 21. Rooftop shrines exist on Tokyo department stores and small buildings (Ginza, Nihonbashi); good model prop with red torii and foxes.
 22. PS1: ~90K textured+lit polys/s, 15-bit 3D colour, dither, affine texture swim, 256x224 to 640x240, 2 KB texture cache.
-23. Suno: **Free = Suno owns songs, personal non-commercial use only, no downloads**; Pro ($10/mo, $8 annual) = you own, commercial rights, 20 downloads/month; Premier ($30) 60; Platinum ($120) 120; rights only for songs made while subscribed and downloaded, not retroactive.
-24. Free songs may be shared by Suno link; self-hosting without a permitted download is a grey area/stream-ripping risk. Cleanest: Pro for one month, make and download the final songs while subscribed. No attribution rule found.
+23. The songs are our own, made with ACE-Step 1.5 on the Mac: how, and what they may be used for, is in `docs/MUSIC.md`.
+24. (Dropped with the songs it was about, 2026-12-27.)
 25. Name: no existing "Momo Rave" game found; noise from @momo.rave (crochet shop), DJ Momo (momokan), theravecats.com, thecatrave.com. Closest experience reference: Ponpon Mania (interactive comic), Kōma (manga reader with per-panel camera moves).
 
 Free CC0 sound candidates (meows, trill, cheer, vinyl scratch, record stop): see SOUND.md.

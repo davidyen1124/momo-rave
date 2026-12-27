@@ -1,11 +1,14 @@
 // When the page turns. A page goes up on a bar line, in the shape the music is in, and stays up for at least HOLD
-// bars (about twelve seconds at 156): a new section or a mix waits for that, and a phrase line turns the page only
+// bars and about twelve seconds (nine bars on a record faster than 165): a new section or a mix waits for that, and a phrase line turns the page only
 // when it has been up that long. A drop is the exception that is planned for: the page before it is left up rather
 // than turned a few bars short of it, and the drop opens on one borderless splash for SPLASH bars, then its page.
 // Pure: main.js asks it on every frame and lays out what it says.
 export const HOLD = 8
+export const SECONDS = 11.7
 export const SPLASH = 4
 const PHRASE = 8
+// how many bars a page stays up at this tempo
+export const holdAt = (bpm) => Math.max(HOLD, Math.ceil(SECONDS / (240 / bpm) - 0.02))
 
 export function moodOf(e) {
   if (e.blending) return 'mix'
@@ -38,7 +41,7 @@ export function createDirector() {
       s.line = line
       // how long the page has been up, in bars of the record playing (a bar line is seen a frame either side)
       const bars = (now - s.at) / (240 / (env.record.bpm || 156)) + 0.25
-      const hold = reduced ? HOLD * 2 : HOLD
+      const hold = holdAt(env.record.bpm || 156) * (reduced ? 2 : 1)
       const mood = moodOf(env)
       const turn = (m, splash = false) => {
         s.at = now

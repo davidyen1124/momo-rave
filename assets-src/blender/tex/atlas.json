@@ -159,140 +159,158 @@
    "w": 40,
    "h": 32
   },
-  "sleeve_kira-kira-kitten": {
+  "sleeve_igi-nashi": {
    "x": 302,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "sleeve_nekojita-hardcore": {
+  "sleeve_last-train-cat": {
    "x": 338,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "sleeve_para-para-paws": {
+  "sleeve_maneki-para-para": {
    "x": 374,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "sleeve_rooftop-3am": {
+  "sleeve_matatabi": {
    "x": 410,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "sleeve_water-tank-moon": {
+  "sleeve_nekojita-hardcore": {
    "x": 446,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "sleeve_blank": {
+  "sleeve_nyan-nyan-alert": {
    "x": 482,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "cone": {
+  "sleeve_rooftop-3am": {
    "x": 518,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "iris": {
+  "sleeve_water-tank-moon": {
    "x": 554,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "mirror": {
+  "sleeve_blank": {
    "x": 590,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "lattice": {
+  "cone": {
    "x": 626,
    "y": 218,
    "w": 32,
    "h": 32
   },
-  "sign-karaoke": {
+  "iris": {
    "x": 662,
+   "y": 218,
+   "w": 32,
+   "h": 32
+  },
+  "mirror": {
+   "x": 698,
+   "y": 218,
+   "w": 32,
+   "h": 32
+  },
+  "lattice": {
+   "x": 734,
+   "y": 218,
+   "w": 32,
+   "h": 32
+  },
+  "sign-karaoke": {
+   "x": 770,
    "y": 218,
    "w": 70,
    "h": 22
   },
   "sign-ramen": {
-   "x": 736,
+   "x": 844,
    "y": 218,
    "w": 70,
    "h": 22
   },
   "sign-snack": {
-   "x": 810,
+   "x": 918,
    "y": 218,
    "w": 70,
    "h": 22
   },
   "sign-nya": {
-   "x": 884,
-   "y": 218,
+   "x": 2,
+   "y": 286,
    "w": 54,
    "h": 22
   },
   "sign-hotel": {
-   "x": 942,
-   "y": 218,
+   "x": 60,
+   "y": 286,
    "w": 54,
    "h": 22
   },
   "sign-24h": {
-   "x": 2,
+   "x": 118,
    "y": 286,
    "w": 42,
    "h": 22
   },
   "sign-bar": {
-   "x": 48,
+   "x": 164,
    "y": 286,
    "w": 42,
    "h": 22
   },
   "table_sign": {
-   "x": 94,
+   "x": 210,
    "y": 286,
    "w": 96,
    "h": 20
   },
   "knob_dark": {
-   "x": 194,
+   "x": 310,
    "y": 286,
    "w": 16,
    "h": 16
   },
   "knob_teal": {
-   "x": 214,
+   "x": 330,
    "y": 286,
    "w": 16,
    "h": 16
   },
   "knob_red": {
-   "x": 234,
+   "x": 350,
    "y": 286,
    "w": 16,
    "h": 16
   },
   "knob_amber": {
-   "x": 254,
+   "x": 370,
    "y": 286,
    "w": 16,
    "h": 16
   },
   "white": {
-   "x": 274,
+   "x": 390,
    "y": 286,
    "w": 8,
    "h": 8

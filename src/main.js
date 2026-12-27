@@ -9,7 +9,7 @@ import { createEngine } from './audio/engine.js'
 import { createDesk } from './dj/desk.js'
 import { createHands } from './dj/hands.js'
 import { createBrain } from './dj/brain.js'
-import { CRATE, FAMILY, fetchRecord } from './audio/tracks.js'
+import { CRATE, fetchRecord } from './audio/tracks.js'
 import { createSfx } from './audio/sfx.js'
 import { createInk } from './ink.js'
 import { createDirector, moodOf } from './director.js'
@@ -519,7 +519,7 @@ function hud() {
   const now = rec ? `${rec.id}|${env.deck}|${Math.round(k.bpm)}` : ''
   if (now === shownTrack) return
   shownTrack = now
-  if (rec) track.innerHTML = `<img src="${asset(`art/sleeve-${rec.id}.png`)}" alt="" /><span>${rec.title}</span><i>${FAMILY[rec.family]} · ${Math.round(k.bpm)} BPM · DECK ${env.deck}</i>`
+  if (rec) track.innerHTML = `<img src="${asset(`art/sleeve-${rec.id}.png`)}" alt="" /><span>${rec.title}</span><i>${rec.family} · ${Math.round(k.bpm)} BPM · DECK ${env.deck}</i>`
   else track.textContent = 'Momo is choosing a record…'
   renderRecords()
 }
@@ -696,7 +696,7 @@ const sheet = $('[data-records-sheet]')
 const list = $('[data-records-list]')
 const recordsButton = $('[data-records]')
 list.innerHTML = CRATE.map(
-  (r) => `<li><button data-id="${r.id}"><img src="${asset(`art/sleeve-${r.id}.png`)}" alt="" loading="lazy" /><span><b>${r.title}</b><small>${FAMILY[r.family]} · ${Math.round(r.bpm)} BPM</small></span><em></em></button></li>`,
+  (r) => `<li><button data-id="${r.id}"><img src="${asset(`art/sleeve-${r.id}.png`)}" alt="" loading="lazy" /><span><b>${r.title}</b><small>${r.family} · ${Math.round(r.bpm)} BPM</small></span><em></em></button></li>`,
 ).join('')
 function renderRecords() {
   if (sheet.hidden) return

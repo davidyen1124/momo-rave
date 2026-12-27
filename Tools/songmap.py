@@ -7,11 +7,12 @@ plans his mixes in its bars (src/dj/brain.js).
    beat grid gives the tempo and the first downbeat to the millisecond, and the tracker's beats, smoothed, follow any
    drift in the tempo.
 3. Each bar is measured (loudness, drums, bass, vocals); four-bar blocks are named intro, verse, build, drop, break
-   or outro from those, and the last bars of the song that fade or ring out are left off the end.
+   or outro from those, and the last bars of the song that fade or ring out are left off the end. `voice` is the bar
+   where the words start, and the outro starts where they have ended: the DJ changes records there.
 
 Setup (once; torch needs Python 3.12):  uv venv --python 3.12 .venv-audio
                                         uv pip install --python .venv-audio beat-this demucs librosa soundfile
-Run:  npm run songs -- local/songs/<id>.mp3 --title "Title" --family A|B|C|D [--parapara]
+Run:  npm run songs -- public/songs/<id>.mp3 --title "Title" --family "para para" [--parapara]
       (writes src/tracks/<id>.json and prints the bars; read them, and correct a section by hand if it is wrong)
 Stems are cached in .songmap/ (ignored by git).
 """
@@ -108,7 +109,7 @@ def main():
     ap.add_argument('song')
     ap.add_argument('--id')
     ap.add_argument('--title', required=True)
-    ap.add_argument('--family', required=True, choices='ABCD')
+    ap.add_argument('--family', required=True, help='the style, two or three words, as the page prints it')
     ap.add_argument('--parapara', action='store_true', help='the crowd dances the para para routine to it')
     a = ap.parse_args()
     from beat_this.inference import File2Beats
@@ -123,10 +124,13 @@ def main():
     d0, beat = fit_grid(tracked, downs, pk / FPS)
     bpm = 60 / beat
 
+    if d0 < 0:
+        sys.exit(f'the first downbeat is {-d0 * 1000:.0f} ms before the start of the file: give the song a little air in front')
+
     # per bar: how loud, how much drum, bass, voice
     nb_all = int((dur - d0) / (4 * beat))
     def rms(x, t0, t1):
-        s = x[int(t0 * SR):int(t1 * SR)]
+        s = x[max(0, int(t0 * SR)):int(t1 * SR)]
         return float(np.sqrt(np.mean(s ** 2) + 1e-12))
     feats = []
     for b in range(nb_all):
@@ -139,7 +143,11 @@ def main():
     bars = int(loud[-1]) + 1 if len(loud) else nb_all
     bars = min(bars, nb_all, int((dur - d0 - 0.1) / (4 * beat)))
     bars -= bars % 4 if bars % 4 and bars > 16 else 0
-    beats = follow(d0, beat, np.asarray(tracked), bars * 4)
+    # the drums say best where the beats are; the tracker is up to 40 ms off and is only for a song with hardly any
+    on = pk / FPS
+    g = d0 + beat * np.arange(bars * 4 + 1)
+    hit = [np.abs(on - t).min() < 0.045 if len(on) else False for t in g]
+    beats = follow(d0, beat, on if np.mean(hit) > 0.5 else np.asarray(tracked), bars * 4)
 
     # energy 0..1 per bar: loudness, drums and bass
     norm = lambda v: np.clip((v + 24) / 24, 0, 1)
@@ -192,9 +200,13 @@ def main():
     top = 20 * np.log10(np.mean(F[:bars, 0][E > 0.6]) + 1e-9) if (E > 0.6).any() else 20 * np.log10(F[:bars, 0].mean())
     gain = round(float(np.clip(-12.5 - top, -9, 6)), 2)
 
+    # where the words start (after an intro's calls): a mix puts this bar on the change, so that two voices never meet
+    sung = [b for b in range(8, bars - 1) if db[b, 3] > -8 and db[b + 1, 3] > -9]
+    voice = 4 * round(sung[0] / 4) if sung else 16
+
     out = {
         'id': rid, 'title': a.title, 'family': a.family, 'bpm': round(float(bpm), 3), 'bars': bars,
-        'parapara': a.parapara, 'gain': gain, 'duration': round(dur, 3),
+        'parapara': a.parapara, 'voice': voice, 'gain': gain, 'duration': round(dur, 3),
         'sections': sections, 'energy': [round(float(x), 3) for x in E],
         'beats': [round(float(x), 4) for x in beats],
     }
@@ -211,6 +223,7 @@ def main():
         bar = '#' * int(E[b] * 20) if b < bars else '(cut)'
         print(f'{b:3d} {db[b,0]:+5.1f} {db[b,1]:+5.1f} {db[b,2]:+5.1f} {db[b,3]:+5.1f}  {bar:20s} {names_by_bar.get(b, "")}')
     print(' → '.join(f"{s['name']} {s['start']}-{s['end']}" for s in sections))
+    print(f'the words start at bar {voice}')
     print(f'wrote {path.relative_to(ROOT)}')
 
 

@@ -38,7 +38,7 @@ const page = createPage(renderer, stage)
 // a drop, two records spinning, the meters up
 const BPM = 156
 const env = { beat: 0, energy: 1, section: 'drop', drop: 1.2, sticks: Number(q.get('sticks') ?? 0), gaze: 'room', tilt: 0, parapara: false, low: 0.7 }
-const decks = { A: 'para-para-paws', B: 'kira-kira-kitten' }
+const decks = { A: 'maneki-para-para', B: 'matatabi' }
 page.show('drop', { full: 'front', instant: true })
 const panel = page.panels[0]
 

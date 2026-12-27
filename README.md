@@ -28,9 +28,23 @@ Right to left, like any manga. The big letters are the music.
 | キュッ | SQUEAK | You stopped the record. Everybody saw you. |
 | シーン | SILENCE | Yes, manga has a sound effect for silence. |
 
-| Page 2: calm | Page 4: suspicious | Page 38: a normal Thursday |
+| Page 12: calm | Page 16: suspicious | Page 17: a normal Thursday |
 | --- | --- | --- |
-| ![Three panels: a tabby with a glow stick, Momo at the mixer, the moon](docs/readme/groove.jpg) | ![Speed lines, a turntable and a close-up of Momo's enormous eyes](docs/readme/build.jpg) | ![Four slanted panels, green lasers, and a cat with a glow stick on its nose](docs/readme/screenshot.jpg) |
+| ![Three panels: a calico cat with two pink glow sticks, Momo at the mixer, the moon over the crowd](docs/readme/groove.jpg) | ![A page with black gutters: the night sky, a very large ゴゴゴ, and a close-up of Momo's enormous eyes](docs/readme/build.jpg) | ![Four slanted panels: two tabbies staring, Momo with one paw up between the speakers, the crowd, the moon](docs/readme/screenshot.jpg) |
+
+## Tonight's records
+
+Six songs of our own, in Japanese ([all the words, with a translation](docs/LYRICS.md)). We wrote them. An AI
+[sings and plays them](docs/MUSIC.md), because Momo doesn't do vocals.
+
+| Record | What it's about |
+| --- | --- |
+| Maneki Para Para | The lucky cat isn't waving. It's dancing. |
+| Matatabi | Catnip, and why you shouldn't let it choose the destination. |
+| Nyan Nyan Alert | An emergency broadcast. Snacks remaining: zero. |
+| Igi Nashi! | The minutes of the cat meeting. Item five, baths, has been cancelled. |
+| Nekojita Hardcore | The ramen is too hot. Dance until it isn't. |
+| Last Train Cat | You missed the last train. Good. |
 
 ## House rules
 
@@ -52,8 +66,7 @@ npm run check     # the page layouts and the pacing
 npm run build
 ```
 
-The songs aren't in this repo, so a fresh clone is a very quiet rave until you put your own in `local/songs`
-([how](docs/DEVELOPMENT.md)). Pushing `main` publishes the site to GitHub Pages.
+Pushing `main` publishes the site to GitHub Pages.
 
 It's a remake of [tomb-raver](https://github.com/davidyen1124/tomb-raver). The 1996 renderer, the decks and the DJ's
 brain came from there. The rooftop, the manga and the cats are new.

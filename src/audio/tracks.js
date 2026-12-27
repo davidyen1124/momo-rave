@@ -1,17 +1,11 @@
-// The record box. Each record is a recording (made in Suno, see docs/MUSIC.md) and its beat map
+// The record box. Each record is a recording (public/songs/<id>.mp3, our own: docs/MUSIC.md) and its beat map
 // (src/tracks/<id>.json, written by Tools/songmap.py): where every beat falls in the recording, how many whole
-// bars it has, its sections and how full each one is. The sound itself is fetched and decoded only when the DJ
-// reaches for the record, and let go again once it is back in the box: a decoded song is tens of megabytes.
+// bars it has, its sections, how full each one is and its style (`family`, as the page prints it). The sound itself is
+// fetched and decoded only when the DJ reaches for the record, and let go again once it is back in the box: a decoded
+// song is tens of megabytes.
 import { asset } from '../asset.js'
 
 const MAPS = import.meta.glob('../tracks/*.json', { eager: true, import: 'default' })
-
-export const FAMILY = {
-  A: 'city-pop house',
-  B: 'future bass',
-  C: 'para para',
-  D: 'J-core',
-}
 
 function press(map) {
   const sections = map.sections.map((s) => ({ ...s }))

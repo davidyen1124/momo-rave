@@ -83,7 +83,7 @@ Results for "Momo Rave" cat DJ:
 60. Dawn at the end: orange sky tone-lines, the cats scatter to their places with one "ニャー", Momo alone on the crate (origin: gatherings run dusk-to-early-morning).
 
 ### Music, SFX and "meow meow"
-61. "meow meow" vocal chops on the off-beat of the chorus, each meow gets its own small lettering "ニャ" (origin: Suno meow vocals, SUNO.md).
+61. "meow meow" vocal chops on the off-beat of the chorus, each meow gets its own small lettering "ニャ" (origin: songs with meowed vocals).
 62. The record stop: a vinyl-stop sample for the break, panels freeze mid-air and tint grey, then restart (origin: SOUND.md vinyl stop).
 63. Real CC0 meows layered under the synth chops, panned left/right per cat (origin: SOUND.md).
 64. A crowd cheer (pitched up) after each drop from the cat crowd (origin: crowd cheer CC0).

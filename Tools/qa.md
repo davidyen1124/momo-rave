@@ -30,7 +30,7 @@ things the site no longer has.
 - [ ] iPhone turned mid-set, both ways: the same page re-laid, the music unbroken
 
 ## Must never happen
-- [ ] A page turned less than ~12 s after the last (6 s after a drop's splash) (`npm run check` plays both records through the director; David, 2026-12-06)
+- [ ] A page turned less than ~12 s after the last (6 s after a drop's splash) (`npm run check` plays the records through the director; David, 2026-12-06)
 - [ ] A slanted gutter that carries on as the gutter of the tier below, a "+" of gutters, tier lines leaning both ways (`npm run check`, every template at every size; `npm run layouts` to look)
 - [ ] Momo sitting, or a stool under him: he stands at the decks on his hind legs, feet on the stage (David, 2026-12-06)
 - [ ] Momo built unlike the crowd cats: a bloated trunk, thick legs, sausage arms, a smooth skin while theirs is coarse (he is one of them, bigger and standing; David, 2026-12-06)

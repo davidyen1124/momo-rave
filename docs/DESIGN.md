@@ -1,7 +1,7 @@
 # MOMO RAVE — design
 
 David (2026-12-06): "take a look at tomb-raver … make it as momo, but i want to redesign the whole thing, we could
-still use dj, and you can use suno to make music, change the whole layout but keep the aesthetic and it doesn't need
+still use dj, and […] change the whole layout but keep the aesthetic and it doesn't need
 to be house, make it japanese cartoon or manga like rave with meow meow".
 
 What stays from tomb-raver: the **1996 PlayStation look** (≈360 lines, vertices snapped to whole pixels, affine
@@ -98,24 +98,22 @@ He is one of the crowd, only bigger and standing: their cartoon build (a cat's t
 head a little big), cut as coarsely, with thin front legs and round paws (David, 2026-12-06: "can you just make it
 look like the crowd cat?", of the boss-cat build he had, a bell of a trunk with sausage arms).
 
-## The music (Suno)
+## The music
 
-Made with Suno in David's account, on the Free plan (personal, non-commercial use; `docs/MUSIC.md`). The plan was
-four tempo families (city-pop house 124, trance 140, para para / future bass 156, J-core 175). Free allowed two
-downloads, so the set is the two best songs, both at 156 BPM so that every mix is a blend:
+David (2026-12-27): "can we also use ace music model to generate more Japanese manga rave music … ask Astra to listen and
+keep generating until it is good". So the record box holds our own songs (`docs/MUSIC.md`): the records of a Tokyo cat
+rave from the 1990s to now, each one a different kind of rave with a hook one hums afterwards: para para disco (Maneki
+Para Para), festival trance with a shamisen (Matatabi), denpa techno (Nyan Nyan Alert), the minutes of the cats' meeting
+as hardcore techno (Igi Nashi!), happy hardcore about ramen that is too hot (Nekojita Hardcore) and bittersweet hands-up
+trance (Last Train Cat).
 
-| Record | Family | Style | BPM |
-|---|---|---|---|
-| Para Para Paws | C | para para eurobeat (the crowd does the routine) | 156.0 |
-| Kira Kira Kitten | B | kawaii future bass | 156.5 |
-
-Japanese and English lyrics with meows (nya nya), sung by the tracks. Momo plays them back and forth. A record coming
-back for a second time is let go sixteen bars before its first drop, so the chorus lands on the change and the set
-never repeats a mix exactly. More songs can join the box at any time: one MP3 and one `npm run songs`. Every track is
-beat-mapped (Beat This! + Demucs, `Tools/songmap.py`):
-beats, downbeats, 8-bar phrases, sections (intro, verse, build, drop, breakdown, outro) and an energy curve. The
-deck plays the recording at the speed its pitch fader says (±8 %, like vinyl: pitch moves with it), and the brain
-plans mixes in bars against those maps, as the original did against its generated records.
+They are sung in Japanese, about the roof, the night and snacks ([LYRICS.md](LYRICS.md)), with calls for the crowd to
+shout. A record coming back for a second time is let go shortly before its first drop, so the chorus lands on the
+change and the set never repeats a mix exactly. More songs can join the box at any time (`docs/DEVELOPMENT.md`). Every
+track is beat-mapped (Beat This! + Demucs, `Tools/songmap.py`): beats, downbeats, 8-bar phrases, sections (intro, verse,
+build, drop, breakdown, outro) and an energy curve. The deck plays the recording at the speed its pitch fader says (±8 %,
+like vinyl: pitch moves with it), and the brain plans mixes in bars against those maps, as the original did against its
+generated records.
 
 ## Interaction
 
@@ -162,4 +160,4 @@ chapter line and the controls (David, 2026-12-06).
 ## References
 
 The original (`README.md`, `docs/REFERENCES.md`), research in `References/` (manga craft, Japanese club culture,
-rooftops, PS1 technique, sounds, Suno rights).
+rooftops, PS1 technique, sounds).
