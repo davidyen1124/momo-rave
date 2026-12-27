@@ -15,7 +15,7 @@ The account is on Suno's **Free** plan, and stays on it. On that plan:
 - **Suno owns the songs.** We may use them for **personal, non-commercial** purposes only.
 - **Upgrading later doesn't change that.** A subscription started afterwards doesn't license songs that were made on Free.
 
-So this site stays non-commercial and `noindex`: no ads, no sales, no sponsorship, no sign-up. The songs are not
+So this site stays non-commercial: no ads, no sales, no sponsorship, no sign-up. The songs are not
 uploaded to streaming services or video platforms and not sold or licensed to anyone. Some summaries of the Free terms
 ask for attribution to Suno, so the record box says "Songs made with Suno."
 
