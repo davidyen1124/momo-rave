@@ -88,7 +88,6 @@ Promise.race([document.fonts.load('400 1em "Dela Gothic One"', 'ドン'), new Pr
 // the picture is frozen onto the cover when it turns.
 const coverEl = $('[data-cover]')
 const coverHead = $('.cover-head')
-const coverLine = $('.cover-line')
 const cover = { live: false, t: 0, beat: 0, bpm: (brain.first?.bpm || 156) / 2, at: new THREE.Vector3(), drawn: 0 }
 const coverDecks = { A: brain.first.id, B: (CRATE.find((r) => r.id !== brain.first.id) || brain.first).id }
 const kick = (b) => Math.exp(-(b % 1) * 5)
@@ -121,11 +120,10 @@ function coverDraw(dt) {
   if (!pn) return
   const v = pn.view
   // the lens: Momo from his raised paw to the crowd's sticks (about two metres) fills the clear band between the name and
-  // the line over the bottom, at least as wide as the shot needs, and his face a little below the middle of it
+  // the button, at least as wide as the shot needs, and his face a little below the middle of it
   const H = window.innerHeight
   const top = coverHead.getBoundingClientRect().bottom
-  const line = coverLine.getBoundingClientRect()
-  const clear = Math.max(80, (line.height ? line.top : startButton.getBoundingClientRect().top) - top - 8)
+  const clear = Math.max(80, startButton.getBoundingClientRect().top - top - 8)
   const dist = v.pos.distanceTo(v.look)
   const tall = 2 * Math.atan((2.1 * H) / clear / (2 * dist))
   const wide = 2 * Math.atan(v.s.span / (2 * dist * (pn.box.w / pn.box.h)))

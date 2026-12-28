@@ -152,8 +152,8 @@ html.lettered .logo {
   border: 2px solid var(--ink);
   transform: rotate(-2deg);
 }
-/* over the bottom of the picture: one line, in a narration box the way the page says what Momo is doing, and one
-   thing to press (David, 2026-12-06: the picture to the edges, no band, no volume number) */
+/* over the bottom of the picture: one thing to press (David, 2026-12-06: the picture to the edges, no band, no
+   volume number; 2026-12-27: no line of text over the button) */
 .cover-foot {
   grid-row: 3;
   position: relative;
@@ -163,25 +163,6 @@ html.lettered .logo {
   padding: 48px max(16px, env(safe-area-inset-right) + 12px) max(24px, env(safe-area-inset-bottom) + 14px) max(16px, env(safe-area-inset-left) + 12px);
   background: linear-gradient(0deg, rgba(10, 12, 30, 0.55), rgba(10, 12, 30, 0) 100%);
   text-align: center;
-}
-.cover-line {
-  max-width: min(100%, 360px);
-  margin: 0;
-  padding: 6px 10px 7px;
-  text-wrap: balance;
-  font: 700 clamp(13px, 1.3vw, 17px) / 1.25 var(--letter);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--ink);
-  background: #fff;
-  border: 2px solid var(--ink);
-  transform: rotate(-1deg);
-}
-.cover-line b {
-  white-space: nowrap;
-  background: var(--ink);
-  color: #fff;
-  padding: 0 0.3em;
 }
 .start {
   position: relative;
@@ -221,11 +202,6 @@ html.lettered .logo {
   outline: 3px solid var(--cyan);
   outline-offset: 3px;
 }
-@media (min-aspect-ratio: 9/10) {
-  .cover-line {
-    max-width: none;
-  }
-}
 /* while the roof and the first record load, the button fills up with pink from the left */
 .start-bar {
   position: absolute;
@@ -247,9 +223,6 @@ html.lettered .logo {
   .cover-foot {
     padding-top: 20px;
     padding-bottom: max(12px, env(safe-area-inset-bottom) + 8px);
-  }
-  .cover-line {
-    display: none;
   }
   .start {
     width: auto;

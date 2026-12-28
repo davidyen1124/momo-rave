@@ -25,8 +25,8 @@ sound effects that land on the beat.
    listen, head tilted; the crowd's glow sticks held up and swaying, the lights, lasers and moon moving, the focus
    lines redrawn a few times a second, the camera drifting a few degrees. The picture fills the screen to every edge
    (no band, no volume number). Over the top, **MOMO RAVE** is lettered like the page's sound effects, with 屋上ねこ集会
-   under it; over the bottom, one line in a narration box ("Momo the cat DJs the rooftop all night. Sound on.") and
-   one button, **Start the set**, which fills with pink while the roof and the first record load. A still of the
+   under it; over the bottom, only one button, **Start the set** (David, 2026-12-27: no line of text over it), which
+   fills with pink while the roof and the first record load. A still of the
    cover is the first paint, and dissolves into the live picture once it is drawn.
 2. Press it and the cover, its last live frame kept on it, **turns like a page** (right to left, the way manga is
    read) onto page 1: a wide panel of
